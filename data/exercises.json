@@ -628,6 +628,59 @@
       "notes": "Hip hinge, knees slightly bent, flat back. Erector spinae as active as in 45° back extensions (JSSM 2021); hamstrings most active (deadlift EMG review, PubMed 32107499). Single-leg version if the dumbbells get too light."
     },
     {
+      "id": "db_step_up",
+      "name": "Step-ups (dumbbells)",
+      "primary": [
+        "quads",
+        "glutes"
+      ],
+      "secondary": [
+        "hamstrings",
+        "core"
+      ],
+      "sets": 3,
+      "reps_min": 8,
+      "reps_max": 15,
+      "rir": "1-2",
+      "each_side": true,
+      "hold_s": null,
+      "weight_kg": null,
+      "weight_count": 2,
+      "equipment": "2 × Dumbbells, chair or bench (knee height)",
+      "set_duration_s": 95,
+      "rest_s": 120,
+      "group": "db_step_up",
+      "kind": "main",
+      "enabled": true,
+      "notes": "Push up through the front leg only, the back foot does not help. EMG of step-up variations: Simenz et al. 2012 (JSCR)."
+    },
+    {
+      "id": "back_extension",
+      "name": "Back extensions (floor / bench)",
+      "primary": [
+        "lower_back"
+      ],
+      "secondary": [
+        "glutes",
+        "hamstrings"
+      ],
+      "sets": 3,
+      "reps_min": 10,
+      "reps_max": 20,
+      "rir": "1",
+      "each_side": false,
+      "hold_s": null,
+      "weight_kg": null,
+      "weight_count": 1,
+      "equipment": "Bench or floor, feet anchored under the sofa; plate at the chest",
+      "set_duration_s": 65,
+      "rest_s": 90,
+      "group": "back_extension",
+      "kind": "main",
+      "enabled": true,
+      "notes": "Erector spinae as active as in the Romanian deadlift (45° back extension, JSSM 2021)."
+    },
+    {
       "id": "ab_wheel_rollout",
       "name": "Ab wheel rollout",
       "primary": [
