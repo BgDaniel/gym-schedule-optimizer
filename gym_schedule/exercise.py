@@ -95,13 +95,13 @@ class Exercise:
         elif self.reps_max or self.reps_min:
             text = f"{self.sets} × {self.reps_max or self.reps_min}"
         else:
-            text = f"{self.sets} Sätze"
-        return text + (" je Seite" if self.each_side else "")
+            text = f"{self.sets} sets"
+        return text + (" per side" if self.each_side else "")
 
     def rir_text(self) -> str:
         if not self.rir:
             return "–"
-        return "bis Versagen" if self.rir.strip() == "0" else f"{self.rir.replace('-', '–')} Wdh."
+        return "to failure" if self.rir.strip() == "0" else self.rir.replace("-", "–")
 
     def weight_text(self) -> str:
         if self.weight_kg is None:

@@ -40,15 +40,15 @@ class PlanConfig:
 
     def __post_init__(self) -> None:
         if not re.fullmatch(r"[a-z0-9_-]+", self.id):
-            raise ValueError(f"Plan-ID '{self.id}': nur Kleinbuchstaben, Ziffern, '_' und '-'")
+            raise ValueError(f"plan id '{self.id}': only lower-case letters, digits, '_' and '-'")
         if self.max_session_minutes < 10:
-            raise ValueError("max_session_minutes muss mindestens 10 sein")
+            raise ValueError("max_session_minutes must be at least 10")
         if not 0 <= self.max_warmup_minutes < self.max_session_minutes:
-            raise ValueError("max_warmup_minutes muss zwischen 0 und der Einheitsdauer liegen")
+            raise ValueError("max_warmup_minutes must be between 0 and the session length")
         if not 1 <= self.min_training_days <= self.max_training_days <= 7:
-            raise ValueError("Trainingstage: 1 <= min <= max <= 7")
+            raise ValueError("training days: 1 <= min <= max <= 7")
         if any(w < 0 for w in self.muscle_weights.values()):
-            raise ValueError("Gewichte der Muskelgruppen müssen >= 0 sein")
+            raise ValueError("muscle weights must be >= 0")
 
     def weight(self, muscle: str) -> float:
         return float(self.muscle_weights.get(muscle, 1.0))
@@ -94,10 +94,10 @@ def load_plan_catalog(path: Path | str = DEFAULT_PLANS_CONFIG) -> PlanCatalog:
     raw = json.loads(p.read_text(encoding="utf-8"))
     plans = [PlanConfig.from_dict(d) for d in raw["plans"]]
     if not plans:
-        raise ValueError("Mindestens ein Trainingsplan ist nötig.")
+        raise ValueError("At least one training plan is needed.")
     ids = [x.id for x in plans]
     if len(set(ids)) != len(ids):
-        raise ValueError("Plan-IDs müssen eindeutig sein.")
+        raise ValueError("Plan ids must be unique.")
     default = raw.get("default", ids[0])
     return PlanCatalog(default if default in ids else ids[0], plans)
 

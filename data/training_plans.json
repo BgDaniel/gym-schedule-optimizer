@@ -21,13 +21,13 @@
         "quads": 1.0
       },
       "max_muscle_groups_per_day": null,
-      "description": "Bizeps und Bauch leicht höher gewichtet (1.2), sonst alle gleich; 1 h 15 min inkl. 10 min Aufwärmen",
+      "description": "Biceps and abs weighted slightly higher (1.2), everything else equal; 1 h 15 min incl. 10 min warm-up",
       "min_training_days": 5,
       "max_training_days": 5
     },
     {
       "id": "kurz",
-      "name": "Kurz (45 min)",
+      "name": "Short (45 min)",
       "max_session_minutes": 45,
       "max_warmup_minutes": 5,
       "muscle_weights": {
@@ -45,13 +45,13 @@
         "quads": 1.0
       },
       "max_muscle_groups_per_day": null,
-      "description": "Für knappe Tage: 45 min inkl. 5 min Aufwärmen",
+      "description": "For busy days: 45 min incl. 5 min warm-up",
       "min_training_days": 5,
       "max_training_days": 6
     },
     {
       "id": "fokus",
-      "name": "Fokus (3 Muskelgruppen pro Tag)",
+      "name": "Focus (3 muscle groups per day)",
       "max_session_minutes": 75,
       "max_warmup_minutes": 10,
       "muscle_weights": {
@@ -69,7 +69,7 @@
         "quads": 1.0
       },
       "max_muscle_groups_per_day": 3,
-      "description": "Pro Tag höchstens 3 Hauptmuskelgruppen, diese dafür mit mehreren Übungen",
+      "description": "At most 3 primary muscle groups per day, each with several exercises",
       "min_training_days": 5,
       "max_training_days": 5
     }

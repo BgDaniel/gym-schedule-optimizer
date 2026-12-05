@@ -25,7 +25,7 @@
       "group": "warmup_jump_rope",
       "kind": "warmup",
       "enabled": true,
-      "notes": "Aufwärmen a – jede zweite Einheit"
+      "notes": "Warm-up a – every other session."
     },
     {
       "id": "warmup_forearm_plank",
@@ -45,13 +45,13 @@
       "hold_s": 120,
       "weight_kg": null,
       "weight_count": 1,
-      "equipment": "Bodyweight, Matte",
+      "equipment": "Bodyweight, mat",
       "set_duration_s": 120,
       "rest_s": 30,
       "group": "warmup_forearm_plank",
       "kind": "warmup",
       "enabled": true,
-      "notes": "Aufwärmen b – jede zweite Einheit. Im Plan stand zusätzlich '3 min 30 s' – bitte prüfen."
+      "notes": "Warm-up b – every other session. The old plan also said '3 min 30 s' – please check."
     },
     {
       "id": "situps_one_sided_db",
@@ -71,7 +71,7 @@
       "hold_s": null,
       "weight_kg": 16.25,
       "weight_count": 2,
-      "equipment": "Hanteln",
+      "equipment": "Dumbbells",
       "set_duration_s": 125,
       "rest_s": 60,
       "group": "situps_one_sided_db",
@@ -96,7 +96,7 @@
       "hold_s": null,
       "weight_kg": 16.25,
       "weight_count": 2,
-      "equipment": "Hanteln",
+      "equipment": "Dumbbells",
       "set_duration_s": 65,
       "rest_s": 60,
       "group": "situps_central_db",
@@ -122,13 +122,40 @@
       "hold_s": null,
       "weight_kg": 5,
       "weight_count": 1,
-      "equipment": "Gewicht",
+      "equipment": "Weight plate",
       "set_duration_s": 85,
       "rest_s": 60,
       "group": "russian_twist",
       "kind": "main",
       "enabled": true,
-      "notes": "5 kg ist für 10–20 Wdh. je Seite vermutlich zu leicht – Gewicht erhöhen, bis der Satz im Bereich endet."
+      "notes": "5 kg is probably too light for 10–20 reps per side – increase the weight until the set ends in the range."
+    },
+    {
+      "id": "side_plank_hip_raise",
+      "name": "Side plank hip raises",
+      "primary": [
+        "obliques"
+      ],
+      "secondary": [
+        "glutes",
+        "core",
+        "shoulders"
+      ],
+      "sets": 3,
+      "reps_min": 10,
+      "reps_max": 20,
+      "rir": "1",
+      "each_side": true,
+      "hold_s": null,
+      "weight_kg": null,
+      "weight_count": 1,
+      "equipment": "Bodyweight / plate on the hip",
+      "set_duration_s": 85,
+      "rest_s": 60,
+      "group": "side_plank_hip_raise",
+      "kind": "main",
+      "enabled": true,
+      "notes": "Side plank on the forearm, lower the hip and push it up sideways. EMG: side bridge strongly activates obliques and gluteus medius (Ekstrom et al. 2007). Add a plate on the hip if 20 reps are easy."
     },
     {
       "id": "biceps_curls_db",
@@ -147,7 +174,7 @@
       "hold_s": null,
       "weight_kg": 11.25,
       "weight_count": 2,
-      "equipment": "Hanteln",
+      "equipment": "Dumbbells",
       "set_duration_s": 50,
       "rest_s": 90,
       "group": "biceps_curls_db",
@@ -198,13 +225,13 @@
       "hold_s": null,
       "weight_kg": null,
       "weight_count": 1,
-      "equipment": "Barren, Dip-Gürtel/Weste",
+      "equipment": "Dip bars, dip belt / vest",
       "set_duration_s": 41,
       "rest_s": 120,
       "group": "tricep_dips",
       "kind": "main",
       "enabled": true,
-      "notes": "Mit Zusatzgewicht, sodass der Satz bei 6–12 Wdh. endet (bisher 25–50 Wdh. ohne Gewicht)."
+      "notes": "With added weight so that the set ends at 6–12 reps (previously 25–50 reps without weight)."
     },
     {
       "id": "bench_dips",
@@ -224,7 +251,7 @@
       "hold_s": null,
       "weight_kg": null,
       "weight_count": 1,
-      "equipment": "Bank, Scheibe auf dem Schoß",
+      "equipment": "Bench, plate on the lap",
       "set_duration_s": 65,
       "rest_s": 90,
       "group": "bench_dips",
@@ -251,13 +278,13 @@
       "hold_s": null,
       "weight_kg": 11.25,
       "weight_count": 2,
-      "equipment": "Hanteln",
+      "equipment": "Dumbbells",
       "set_duration_s": 50,
       "rest_s": 90,
       "group": "db_pullover",
       "kind": "main",
       "enabled": true,
-      "notes": "EMG: Brust deutlich aktiver als Latissimus (Marchetti & Uchida 2011). Üblich: eine schwere Hantel."
+      "notes": "EMG: chest clearly more active than lats (Marchetti & Uchida 2011). Usually done with one heavy dumbbell."
     },
     {
       "id": "reverse_hyper",
@@ -277,13 +304,13 @@
       "hold_s": null,
       "weight_kg": null,
       "weight_count": 1,
-      "equipment": "Bodyweight / Zusatzgewicht",
+      "equipment": "Bodyweight / added weight",
       "set_duration_s": 65,
       "rest_s": 90,
       "group": "reverse_hyper",
       "kind": "main",
       "enabled": true,
-      "notes": "EMG: Gesäß und Beinbeuger bewegen, unterer Rücken stabilisiert (Cuthbert et al. 2021)."
+      "notes": "EMG: glutes and hamstrings move, the lower back stabilises (Cuthbert et al. 2021)."
     },
     {
       "id": "lateral_raise_band",
@@ -302,7 +329,7 @@
       "hold_s": null,
       "weight_kg": null,
       "weight_count": 1,
-      "equipment": "Resistance band rot",
+      "equipment": "Resistance band (red)",
       "set_duration_s": 55,
       "rest_s": 90,
       "group": "lateral_raise_band",
@@ -328,13 +355,13 @@
       "hold_s": null,
       "weight_kg": null,
       "weight_count": 1,
-      "equipment": "Bodyweight / Zusatzgewicht",
+      "equipment": "Bodyweight / added weight",
       "set_duration_s": 85,
       "rest_s": 90,
       "group": "single_leg_glute_bridge",
       "kind": "main",
       "enabled": true,
-      "notes": "EMG: bei 90° Knie Beinbeuger ~75 %, Gesäß ~51 % MVIC."
+      "notes": "EMG: at 90° knee angle hamstrings ~75 %, glutes ~51 % MVIC."
     },
     {
       "id": "glute_bridge",
@@ -353,7 +380,7 @@
       "hold_s": null,
       "weight_kg": null,
       "weight_count": 1,
-      "equipment": "Hantel/Langhantel auf der Hüfte",
+      "equipment": "Dumbbell / barbell on the hips",
       "set_duration_s": 50,
       "rest_s": 90,
       "group": "glute_bridge",
@@ -379,7 +406,7 @@
       "hold_s": null,
       "weight_kg": null,
       "weight_count": 1,
-      "equipment": "Bodyweight / Weste",
+      "equipment": "Bodyweight / vest",
       "set_duration_s": 50,
       "rest_s": 120,
       "group": "inverted_pushups",
@@ -406,7 +433,7 @@
       "hold_s": null,
       "weight_kg": null,
       "weight_count": 1,
-      "equipment": "Klimmzugstange, ggf. Gewicht",
+      "equipment": "Pull-up bar, added weight if needed",
       "set_duration_s": 41,
       "rest_s": 120,
       "group": "pullup_narrow_overhand",
@@ -432,7 +459,7 @@
       "hold_s": null,
       "weight_kg": null,
       "weight_count": 1,
-      "equipment": "Klimmzugstange, ggf. Gewicht",
+      "equipment": "Pull-up bar, added weight if needed",
       "set_duration_s": 41,
       "rest_s": 120,
       "group": "pullup_wide_overhand",
@@ -459,13 +486,13 @@
       "hold_s": null,
       "weight_kg": null,
       "weight_count": 1,
-      "equipment": "Klimmzugstange, ggf. Gewicht",
+      "equipment": "Pull-up bar, added weight if needed",
       "set_duration_s": 41,
       "rest_s": 120,
       "group": "chinup_narrow_underhand",
       "kind": "main",
       "enabled": true,
-      "notes": "Untergriff: Bizeps deutlich aktiver als beim Obergriff (Youdas et al. 2010)."
+      "notes": "Underhand grip: biceps clearly more active than with overhand grip (Youdas et al. 2010)."
     },
     {
       "id": "chinup_wide_underhand",
@@ -485,7 +512,7 @@
       "hold_s": null,
       "weight_kg": null,
       "weight_count": 1,
-      "equipment": "Klimmzugstange, ggf. Gewicht",
+      "equipment": "Pull-up bar, added weight if needed",
       "set_duration_s": 41,
       "rest_s": 120,
       "group": "chinup_wide_underhand",
@@ -512,7 +539,7 @@
       "hold_s": null,
       "weight_kg": null,
       "weight_count": 1,
-      "equipment": "Parallettes, ggf. Weste",
+      "equipment": "Parallettes, vest if needed",
       "set_duration_s": 50,
       "rest_s": 120,
       "group": "parallettes_pushups",
@@ -539,13 +566,13 @@
       "hold_s": null,
       "weight_kg": 12.5,
       "weight_count": 2,
-      "equipment": "Hanteln",
+      "equipment": "Dumbbells",
       "set_duration_s": 77,
       "rest_s": 120,
       "group": "bulgarian_split_squat",
       "kind": "main",
       "enabled": true,
-      "notes": "Für 6–12 Wdh. je Bein vermutlich deutlich schwerer als 2 × 12,5 kg."
+      "notes": "For 6–12 reps per leg probably much heavier than 2 × 12.5 kg."
     },
     {
       "id": "ab_wheel_rollout",
@@ -572,7 +599,7 @@
       "group": "ab_wheel_rollout",
       "kind": "main",
       "enabled": true,
-      "notes": "Wenn 15 locker gehen: weiter ausrollen bzw. im Stand."
+      "notes": "If 15 reps are easy: roll out further or do it standing."
     },
     {
       "id": "db_chest_fly",
@@ -591,7 +618,7 @@
       "hold_s": null,
       "weight_kg": 12.5,
       "weight_count": 2,
-      "equipment": "Hanteln",
+      "equipment": "Dumbbells",
       "set_duration_s": 50,
       "rest_s": 90,
       "group": "db_chest_fly",
@@ -617,7 +644,7 @@
       "hold_s": null,
       "weight_kg": 20.0,
       "weight_count": 2,
-      "equipment": "Hanteln",
+      "equipment": "Dumbbells",
       "set_duration_s": 41,
       "rest_s": 120,
       "group": "db_chest_press",
@@ -646,7 +673,7 @@
       "hold_s": null,
       "weight_kg": 10.0,
       "weight_count": 2,
-      "equipment": "Hanteln",
+      "equipment": "Dumbbells",
       "set_duration_s": 77,
       "rest_s": 120,
       "group": "renegade_row",

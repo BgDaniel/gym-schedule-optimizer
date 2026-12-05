@@ -16,7 +16,7 @@ The literature gives no exact value per muscle; it gives ranges by exercise type
 
 Defaults below: 72 h for the large lower-body muscles, 48 h for chest, back, shoulders and
 arms, 24 h for core, calves, forearms and hip flexors. All values can be changed in the
-settings (data/settings.json or the "Einstellungen" page).
+settings (data/settings.json or the "Settings" page).
 
 Weekly volume target: 10 sets per muscle group and week, the lower end of the 10-20 set range
 the dose-response meta-analyses point to (Schoenfeld, Ogborn & Krieger 2016/2017;
@@ -25,27 +25,27 @@ Baz-Valle et al., J Hum Kinet 2022 with 12-20 sets as "moderate").
 
 from __future__ import annotations
 
-# key -> German display name
+# key -> display name
 MUSCLE_GROUPS: dict[str, str] = {
-    "chest": "Brust",
-    "shoulders": "Schultern",
-    "triceps": "Trizeps",
-    "biceps": "Bizeps",
-    "forearms": "Unterarme",
-    "upper_back": "Oberer Rücken",
-    "lats": "Latissimus",
-    "lower_back": "Unterer Rücken",
-    "core": "Bauch (gerade)",
-    "obliques": "Bauch (schräg)",
-    "hip_flexors": "Hüftbeuger",
-    "glutes": "Gesäß",
-    "hamstrings": "Beinbeuger",
-    "quads": "Oberschenkel vorne",
-    "calves": "Waden",
-    "cardio": "Ausdauer",
+    "chest": "Chest",
+    "shoulders": "Shoulders",
+    "triceps": "Triceps",
+    "biceps": "Biceps",
+    "forearms": "Forearms",
+    "upper_back": "Upper back",
+    "lats": "Lats",
+    "lower_back": "Lower back",
+    "core": "Abs (rectus)",
+    "obliques": "Obliques",
+    "hip_flexors": "Hip flexors",
+    "glutes": "Glutes",
+    "hamstrings": "Hamstrings",
+    "quads": "Quads",
+    "calves": "Calves",
+    "cardio": "Cardio",
 }
 
-# Muscle groups whose weekly volume should be equal ("alle gleich stark").
+# Muscle groups whose weekly volume is balanced.
 # Forearms, calves, hip flexors and cardio are only trained as a side effect and not balanced.
 BALANCED_GROUPS: list[str] = [
     "chest", "shoulders", "triceps", "biceps", "upper_back", "lats", "lower_back",

@@ -22,7 +22,7 @@ Objective (minimised, all soft). Muscle weights w_m of the training plan scale t
     * shortfall of this week's weighted sets below target_m, excess above w_m * weekly_max_sets
     * excess above session_max_sets per muscle group and session
     * balance over a rolling window of the last balance_window_weeks weeks (incl. this one):
-      |(V_prev_m + V_m) / (n * target_m) - mean| per balanced group  (= "über die Zeit gleich stark")
+      |(V_prev_m + V_m) / (n * target_m) - mean| per balanced group  (balanced over time)
     * each balanced muscle group on fewer than 2 days of the week
     * exercise groups that do not appear in the week at all (only if "at least once" is infeasible)
     * very short training days (below half of the allowed time)
@@ -99,12 +99,12 @@ def _solve_week(exercises, settings: Settings, seed, history, previous_weeks, pr
     by_id = {e.id: e for e in exercises}
     main = [e for e in exercises if e.kind == "main" and e.enabled]
     if not main:
-        raise PlanningError("Keine aktiven Übungen vorhanden.")
+        raise PlanningError("No active exercises.")
     days = range(7)
     tr = settings.transition_s
     budget = settings.max_session_minutes * 60 - warmup_seconds(exercises, settings)
     if budget <= 0:
-        raise PlanningError("Die maximale Trainingszeit reicht nicht einmal für das Aufwärmen.")
+        raise PlanningError("The maximum session length does not even cover the warm-up.")
     sw = settings.secondary_weight
     loads = {e.id: e.load(sw) for e in main}
 
@@ -238,7 +238,7 @@ def _solve_week(exercises, settings: Settings, seed, history, previous_weeks, pr
     status = pulp.LpStatus[prob.solve(solver)]
     if status not in ("Optimal", "Not Solved") or prob.objective.value() is None:
         raise PlanningError(
-            f"Kein zulässiger Plan gefunden (Status {status}). Bitte Trainingstage, Pausen oder Zeitlimit lockern.")
+            f"No feasible plan found (status {status}). Please relax training days, rest days or the time limit.")
     plan = [[e.id for e in main if (x[e.id, d].value() or 0) > 0.5] for d in days]
     volume = {m: float(pulp.value(v) or 0.0) for m, v in vol.items()}
     return WeekSolution(plan, status, float(pulp.value(prob.objective)), volume)
@@ -252,4 +252,4 @@ def _solver(time_limit: int):
         return pulp.HiGHS_CMD(msg=False, timeLimit=time_limit)
     if "PULP_CBC_CMD" in available:
         return pulp.PULP_CBC_CMD(msg=False, timeLimit=time_limit)
-    raise PlanningError(f"Kein MILP-Solver gefunden (verfügbar: {available}). Bitte 'highspy' installieren.")
+    raise PlanningError(f"No MILP solver found (available: {available}). Please install 'highspy'.")
