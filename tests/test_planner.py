@@ -40,7 +40,10 @@ def test_plan_configs(tmp_path):
     assert cat.get(None).id == cat.default
     std = cat.get("standard")
     assert std.weight("biceps") > 1 and std.weight("chest") == 1
-    short = Planner("kurz", plans_dir=tmp_path, today=date(2026, 12, 5))
+    from gym_schedule.plan_config import PlanCatalog, PlanConfig, save_plan_catalog
+    cfg = tmp_path / "plans.json"
+    save_plan_catalog(PlanCatalog("standard", [std, PlanConfig("short", "Short", 45, 5)]), cfg)
+    short = Planner("short", plans_config_path=cfg, plans_dir=tmp_path, today=date(2026, 12, 5))
     for day in short.week(short.settings.anchor).days:
         assert day.duration_s <= short.plan.max_session_minutes * 60
 

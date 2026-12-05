@@ -24,54 +24,6 @@
       "description": "Biceps and abs weighted slightly higher (1.2), everything else equal; 1 h 15 min incl. 10 min warm-up",
       "min_training_days": 5,
       "max_training_days": 5
-    },
-    {
-      "id": "kurz",
-      "name": "Short (45 min)",
-      "max_session_minutes": 45,
-      "max_warmup_minutes": 5,
-      "muscle_weights": {
-        "chest": 1.0,
-        "shoulders": 1.0,
-        "triceps": 1.0,
-        "biceps": 1.0,
-        "upper_back": 1.0,
-        "lats": 1.0,
-        "lower_back": 1.0,
-        "core": 1.0,
-        "obliques": 1.0,
-        "glutes": 1.0,
-        "hamstrings": 1.0,
-        "quads": 1.0
-      },
-      "max_muscle_groups_per_day": null,
-      "description": "For busy days: 45 min incl. 5 min warm-up",
-      "min_training_days": 5,
-      "max_training_days": 6
-    },
-    {
-      "id": "fokus",
-      "name": "Focus (3 muscle groups per day)",
-      "max_session_minutes": 75,
-      "max_warmup_minutes": 10,
-      "muscle_weights": {
-        "chest": 1.0,
-        "shoulders": 1.0,
-        "triceps": 1.0,
-        "biceps": 1.0,
-        "upper_back": 1.0,
-        "lats": 1.0,
-        "lower_back": 1.0,
-        "core": 1.0,
-        "obliques": 1.0,
-        "glutes": 1.0,
-        "hamstrings": 1.0,
-        "quads": 1.0
-      },
-      "max_muscle_groups_per_day": 3,
-      "description": "At most 3 primary muscle groups per day, each with several exercises",
-      "min_training_days": 5,
-      "max_training_days": 5
     }
   ]
 }
