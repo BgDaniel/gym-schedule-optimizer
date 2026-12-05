@@ -227,10 +227,10 @@
       "id": "db_pullover",
       "name": "Dumbbell pullover",
       "primary": [
-        "chest",
-        "lats"
+        "chest"
       ],
       "secondary": [
+        "lats",
         "triceps",
         "core"
       ],
@@ -247,17 +247,17 @@
       "group": "db_pullover",
       "kind": "main",
       "enabled": true,
-      "notes": ""
+      "notes": "EMG: Brust deutlich aktiver als Latissimus (Marchetti & Uchida 2011) – Latissimus nur Hilfsmuskel."
     },
     {
       "id": "reverse_hyper_a",
       "name": "Reverse hyperextensions",
       "primary": [
-        "lower_back",
-        "glutes"
+        "glutes",
+        "hamstrings"
       ],
       "secondary": [
-        "hamstrings"
+        "lower_back"
       ],
       "sets": 2,
       "reps": 50,
@@ -272,17 +272,17 @@
       "group": "reverse_hyper",
       "kind": "main",
       "enabled": true,
-      "notes": "Variante aus Session 2a"
+      "notes": "EMG: Gesäß und Beinbeuger bewegen, der untere Rücken stabilisiert (Cuthbert et al. 2021). Variante aus Session 2a"
     },
     {
       "id": "reverse_hyper_b",
       "name": "Reverse hyperextensions",
       "primary": [
-        "lower_back",
-        "glutes"
+        "glutes",
+        "hamstrings"
       ],
       "secondary": [
-        "hamstrings"
+        "lower_back"
       ],
       "sets": 2,
       "reps": 40,
@@ -297,7 +297,7 @@
       "group": "reverse_hyper",
       "kind": "main",
       "enabled": true,
-      "notes": "Variante aus Session 2b"
+      "notes": "EMG: Gesäß und Beinbeuger bewegen, der untere Rücken stabilisiert (Cuthbert et al. 2021). Variante aus Session 2b"
     },
     {
       "id": "biceps_curls_barbell_a",
@@ -375,10 +375,10 @@
       "id": "single_leg_glute_bridge",
       "name": "Single-leg glute bridge",
       "primary": [
-        "glutes"
+        "glutes",
+        "hamstrings"
       ],
       "secondary": [
-        "hamstrings",
         "core"
       ],
       "sets": 2,
@@ -394,7 +394,7 @@
       "group": "single_leg_glute_bridge",
       "kind": "main",
       "enabled": true,
-      "notes": ""
+      "notes": "EMG: bei 90° Kniewinkel Beinbeuger ~75 % MVIC, Gesäß ~51 % – Beinbeuger als Hauptmuskel."
     },
     {
       "id": "inverted_pushups_a",
@@ -706,6 +706,7 @@
         "core"
       ],
       "secondary": [
+        "obliques",
         "lats",
         "shoulders"
       ],
@@ -722,7 +723,7 @@
       "group": "ab_wheel_rollout",
       "kind": "main",
       "enabled": true,
-      "notes": "Latissimus als Hilfsmuskel ergänzt."
+      "notes": "EMG: gerader und schräger Bauch sowie Latissimus stark aktiv (Escamilla et al. 2010)."
     },
     {
       "id": "db_chest_fly",
@@ -783,6 +784,7 @@
       "secondary": [
         "biceps",
         "core",
+        "obliques",
         "shoulders"
       ],
       "sets": 6,
@@ -798,7 +800,7 @@
       "group": "renegade_row",
       "kind": "main",
       "enabled": true,
-      "notes": ""
+      "notes": "Einarmiges Rudern belastet den Rumpf gegen Rotation – schräger Bauch ergänzt."
     }
   ]
 }

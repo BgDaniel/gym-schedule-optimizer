@@ -59,3 +59,21 @@ können:
 
 Sinnvolle Ergänzungen: Rumänisches Kreuzheben (Hanteln), Nordic curls, Goblet squats, Schulterdrücken,
 Reverse flys / Face pulls, Wadenheben.
+
+## Zuordnung der Muskelgruppen (EMG-Studien)
+
+| Übung | Ergebnis | Änderung |
+|---|---|---|
+| Dumbbell pullover | Brust deutlich aktiver als Latissimus ([Marchetti & Uchida 2011; Übersicht](https://pmc.ncbi.nlm.nih.gov/articles/PMC9362894)) | Latissimus → Hilfsmuskel |
+| Reverse hyperextensions | Gesäß und Beinbeuger bewegen, unterer Rücken stabilisiert ([Cuthbert et al. 2021](https://www.pubmed.gov/34027916/)) | Beinbeuger → Hauptmuskel, unterer Rücken → Hilfsmuskel |
+| Single-leg glute bridge | bei 90° Knie: Beinbeuger ~75 %, Gesäß ~51 % MVIC ([PMC5534144](https://pmc.ncbi.nlm.nih.gov/articles/PMC5534144)) | Beinbeuger → Hauptmuskel |
+| Ab wheel rollout | gerader + schräger Bauch und Latissimus stark aktiv ([Escamilla et al. 2010](https://pubmed.ncbi.nlm.nih.gov/20436242/)) | schräger Bauch ergänzt |
+| Renegade row | keine eigene Studie; einarmiges Rudern belastet den Rumpf gegen Rotation ([McGill et al. 2009](https://pubmed.ncbi.nlm.nih.gov/19197209/)) | schräger Bauch ergänzt |
+| Chin-ups / Pull-ups | Latissimus in beiden stark (117–130 % MVIC), Bizeps beim Untergriff höher ([Youdas et al. 2010](https://pubmed.ncbi.nlm.nih.gov/21068680/)) | bestätigt |
+| Bench dips / Tricep dips | Bench dips vor allem Trizeps, Barren-Dips aktivieren insgesamt mehr ([McKenzie et al. 2022](https://pmc.ncbi.nlm.nih.gov/articles/PMC9603242/)) | bestätigt |
+| Bulgarian split squats | Gesäß stark; ob Quadrizeps oder Beinbeuger dominiert, hängt von der Oberkörperneigung ab ([Übersicht](https://pmc.ncbi.nlm.nih.gov/articles/PMC12408075)) | bestätigt |
+| Sit-ups | Hüftbeuger (Rectus femoris, Iliopsoas) deutlich beteiligt ([PubMed 25970493](https://pubmed.ncbi.nlm.nih.gov/25970493/)) | bestätigt |
+| Russian twist | keine eigene Studie; Rumpfrotation aktiviert vor allem den schrägen Bauch ([PubMed 26557405](https://pubmed.ncbi.nlm.nih.gov/26557405/)) | bestätigt |
+
+Folge: Der untere Rücken hat jetzt keine Übung mehr als Hauptmuskel. Eine Rückenstrecker-Übung
+(Back extension / 45°-Hyperextension, Good mornings oder Rumänisches Kreuzheben) fehlt im Plan.
