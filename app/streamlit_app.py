@@ -8,6 +8,7 @@ Start from the repository root:
 Pages
 * Today: training plan of one day (default: today) - warm-up and exercises in order, duration, editable weights.
 * Week: the seven days of a week, weekly sets per muscle group against the target, muscle x day load.
+* Month: rolling 7-day volume per muscle group over a month (should be nearly flat at the target).
 * Training plans: plan configurations (session length, warm-up, muscle weights, training days, focus).
 * Exercises: the exercise list (data/exercises.json) as an editable table.
 * Settings: recovery times, volume targets, variety.
@@ -28,7 +29,7 @@ import streamlit as st
 
 from gym_schedule.exercise import DEFAULT_EXERCISES, Exercise, load_exercises, save_exercises
 from gym_schedule.muscles import MUSCLE_GROUPS, display_name
-from gym_schedule.optimizer import PlanningError
+from gym_schedule.optimizer import PlanningError, capacity
 from gym_schedule.plan_config import PlanCatalog, PlanConfig, load_plan_catalog, save_plan_catalog
 from gym_schedule.planner import DayPlan, Planner, WeekPlan, monday
 from gym_schedule.settings import DEFAULT_SETTINGS, Settings, load_settings, save_settings
@@ -306,6 +307,89 @@ def week_page() -> None:
         st.altair_chart(heat, width="stretch")
 
 
+# ------------------------------------------------------------------ page: month
+
+def month_page() -> None:
+    planner = _planner()
+    s = planner.settings
+    c1, c2, c3 = st.columns([1, 1, 1])
+    pick = c1.date_input("Month", value=date.today(), format="DD.MM.YYYY", label_visibility="collapsed")
+    _plan_selector(planner, c2)
+    mode = c3.segmented_control("Unit", ["% of target", "Weighted sets"], default="% of target",
+                                label_visibility="collapsed") or "% of target"
+    first = pick.replace(day=1)
+    last = (first + timedelta(days=32)).replace(day=1) - timedelta(days=1)
+    _header("Month", f"{first:%B %Y}",
+            f"{planner.plan.name} · rolling 7-day volume per muscle group · target "
+            f"{s.weekly_target_sets:g} sets per week × the plan's muscle weight")
+    try:
+        with st.spinner("Optimising the weeks of the month …"):
+            series = planner.rolling_volume(first, last)
+    except PlanningError as exc:
+        st.error(str(exc))
+        return
+    if not series:
+        st.info(f"No plan yet: plans start on {_fmt_date(s.anchor)} (anchor date in the settings), the first "
+                "full 7-day window ends six days later.")
+        return
+
+    groups = [m for m in s.balanced_groups if planner.plan.weight(m) > 0]
+    cap = capacity(planner.exercises, s)
+    pct = mode == "% of target"
+    rows = []
+    for d, vol in series:
+        for m in groups:
+            tm = s.weekly_target_sets * planner.plan.weight(m)
+            v = vol.get(m, 0.0)
+            rows.append({"Date": d.isoformat(), "Muscle group": display_name(m),
+                         "Value": round(100 * v / tm if pct else v, 1),
+                         "Target": 100.0 if pct else round(tm, 1),
+                         "Sets": round(v, 1), "Target sets": round(tm, 1)})
+    df = pd.DataFrame(rows)
+    unit = "% of target" if pct else "weighted sets"
+    st.caption(
+        "Each point is the sum of the last 7 days (primary muscle 1 set, secondary "
+        f"{s.secondary_weight:g}). Dashed line = the plan's target"
+        + (" (100 %)." if pct else " (target × muscle weight, so the lines sit at their weights).")
+        + " Balanced training gives nearly flat lines; small steps come from whole exercises (3 sets) "
+        "entering and leaving the window.")
+    order = [display_name(m) for m in groups]
+    tip = [alt.Tooltip("Date:T", format="%a %d %b"), "Muscle group", alt.Tooltip("Sets:Q", title="Sets (7 days)"),
+           "Target sets", alt.Tooltip("Value:Q", title=unit)]
+    base = alt.Chart().encode(x=alt.X("Date:T", title=None, axis=alt.Axis(format="%d %b", labelAngle=0,
+                                                                          tickCount=4, grid=False)))
+    line = base.mark_line(color=ACCENT, strokeWidth=2, interpolate="step-after").encode(
+        y=alt.Y("Value:Q", title=unit, scale=alt.Scale(zero=True)))
+    hover = alt.selection_point(on="pointerover", nearest=True, fields=["Date"], empty=False)
+    pts = base.mark_point(color=ACCENT, filled=True, size=60).encode(
+        y="Value:Q", opacity=alt.condition(hover, alt.value(1), alt.value(0)), tooltip=tip).add_params(hover)
+    rule = alt.Chart().mark_rule(color=MUTED, strokeDash=[4, 4], strokeWidth=1.5).encode(y="Target:Q")
+    layers = [rule, line, pts]
+    today = date.today()
+    if series[0][0] <= today <= series[-1][0]:
+        layers.insert(0, alt.Chart().mark_rule(color="#3a4458", strokeWidth=1).encode(
+            x=alt.datum(alt.DateTime(year=today.year, month=today.month, date=today.day))))
+    chart = alt.layer(*layers, data=df).properties(width=230, height=130).facet(
+        facet=alt.Facet("Muscle group:N", sort=order, title=None,
+                        header=alt.Header(labelColor="#e6e9ef", labelFontSize=13, labelAnchor="start")),
+        columns=4).resolve_scale(y="shared")
+    st.altair_chart(chart)
+
+    st.subheader("Summary")
+    summary = df.groupby("Muscle group", sort=False)["Value"].agg(["mean", "min", "max"]).round(0 if pct else 1)
+    summary.columns = [f"Mean [{unit}]", "Min", "Max"]
+    summary["Max. reachable / week"] = [
+        f"{cap.get(m, 0.0):g} sets" + (" ⚠ below target" if cap.get(m, 0.0) < s.weekly_target_sets
+                                         * planner.plan.weight(m) else "") for m in groups]
+    st.dataframe(summary, width="stretch")
+    short = [m for m in groups if cap.get(m, 0.0) < s.weekly_target_sets * planner.plan.weight(m)]
+    if short:
+        st.warning("Not enough exercises to reach the target for: "
+                   + ", ".join(f"{display_name(m)} (at most {cap.get(m, 0.0):g} sets per week)" for m in short)
+                   + ". The balance measures these groups against what is reachable, so they do not pull the "
+                   "others down – add exercises for them to close the gap.")
+
+
 # ------------------------------------------------------------------ page: exercises
 
 LIST_COLS = ("primary", "secondary")
@@ -515,6 +599,7 @@ def main() -> None:
         "Training": [
             st.Page(today_page, title="Today", icon=":material/today:", default=True),
             st.Page(week_page, title="Week", icon=":material/calendar_view_week:", url_path="week"),
+            st.Page(month_page, title="Month", icon=":material/show_chart:", url_path="month"),
         ],
         "Master data": [
             st.Page(plans_page, title="Training plans", icon=":material/list_alt:", url_path="plans"),

@@ -14,11 +14,11 @@
     5,
     6
   ],
-  "weekly_target_sets": 12.0,
+  "weekly_target_sets": 16.0,
   "weekly_max_sets": 20.0,
   "session_max_sets": 11.0,
   "secondary_weight": 0.5,
-  "coverage_weeks": 1,
+  "coverage_weeks": 2,
   "max_per_week_per_group": 2,
   "recovery_hours": {
     "chest": 48,

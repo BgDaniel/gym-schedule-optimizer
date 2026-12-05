@@ -92,3 +92,15 @@ def test_one_variant_per_day_and_coverage(planner, days):
 
 def test_weeks_vary(days):
     assert [d.exercises for d in days[:7]] != [d.exercises for d in days[7:14]]
+
+
+def test_rolling_volume_and_capacity(planner):
+    from gym_schedule.optimizer import capacity
+    start = planner.settings.anchor
+    series = planner.rolling_volume(start, start + timedelta(days=20))
+    assert series and series[0][0] == start + timedelta(days=6)   # first full 7-day window
+    cap = capacity(planner.exercises, planner.settings)
+    for _, vol in series:
+        for m, v in vol.items():
+            if m in planner.settings.balanced_groups:
+                assert v <= cap[m] * 2 + 1e-6                        # a window spans at most two weeks

@@ -124,6 +124,41 @@ class Planner:
         self._write(plan)
         return plan
 
+    def day_load(self, day: DayPlan) -> dict[str, float]:
+        """Weighted sets per muscle group of one day (primary 1, secondary settings.secondary_weight)."""
+        load: dict[str, float] = {}
+        for i in day.exercises:
+            e = self.by_id.get(i)
+            if e:
+                for m, v in e.load(self.settings.secondary_weight).items():
+                    load[m] = load.get(m, 0.0) + v
+        return load
+
+    def rolling_volume(self, first: date, last: date) -> list[tuple[date, dict[str, float]]]:
+        """Sum of the weighted sets of the 7 days ending on each day first..last.
+
+        Days whose window reaches before the anchor date (no plan) are left out.
+        """
+        start = max(first, self.settings.anchor + timedelta(days=6))
+        if start > last:
+            return []
+        loads: dict[date, dict[str, float]] = {}
+        ws = monday(start - timedelta(days=6))
+        while ws <= last:
+            for day in self.week(ws).days:
+                loads[date.fromisoformat(day.date)] = self.day_load(day)
+            ws += timedelta(days=7)
+        out = []
+        d = start
+        while d <= last:
+            total: dict[str, float] = {}
+            for k in range(7):
+                for m, v in loads.get(d - timedelta(days=k), {}).items():
+                    total[m] = total.get(m, 0.0) + v
+            out.append((d, total))
+            d += timedelta(days=1)
+        return out
+
     def exercise(self, ex_id: str) -> Exercise | None:
         return self.by_id.get(ex_id)
 

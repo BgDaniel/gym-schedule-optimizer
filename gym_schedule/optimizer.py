@@ -23,9 +23,12 @@ Objective (minimised, all soft). Muscle weights w_m of the training plan scale t
     * excess above session_max_sets per muscle group and session
     * balance over a rolling window of the last balance_window_weeks weeks (incl. this one):
       |(V_prev_m + V_m) / (n * target_m) - mean| per balanced group  (balanced over time)
+      target_m is capped by the muscle's capacity (what its exercises can deliver at most), so a muscle
+      group with too few exercises does not pull all others down
+    * rolling 7-day volume across the week boundary close to this week's volume (smooth over time)
     * each balanced muscle group on fewer than 2 days of the week
     * exercise groups that do not appear in the week at all (only if "at least once" is infeasible)
-    * very short training days (below half of the allowed time)
+    * short training days (below SHORT_DAY_SHARE of the allowed time) -> similar session lengths
     * variety: the same exercise on the same weekday as in the last weeks, training on the same
       weekdays as last week, plus a seeded random term of weight ``settings.variety`` on every
       exercise-day and training-day choice -> days and weeks do not repeat
@@ -49,9 +52,30 @@ W_SESSION_EXCESS = 3.0
 W_BALANCE = 25.0       # per balanced group, on |relative rolling volume - mean|
 W_FREQUENCY = 3.0      # per missing training day below 2 per muscle group and week
 W_MISSING_GROUP = 15.0
-W_SHORT_DAY = 0.2      # per missing minute
+W_SHORT_DAY = 1.0      # per minute a training day is shorter than SHORT_DAY_SHARE of the allowed time
+SHORT_DAY_SHARE = 0.8
 W_REPEAT = 3.0         # same exercise on the same weekday as last week (halved for the week before)
 W_SAME_DAYS = 1.0      # training on the same weekday as last week
+W_ROLLING = 10.0        # per balanced group and day, on |rolling 7-day volume - this week's volume| (relative)
+
+
+def capacity(exercises: list[Exercise], settings: Settings) -> dict[str, float]:
+    """Upper bound of the weekly weighted sets a muscle group can get from the active exercises.
+
+    Each exercise group contributes at most max_per_week_per_group times its largest load. A muscle whose
+    capacity is below its target cannot reach it; the balance then measures it against its capacity, so it
+    does not pull all other muscle groups down to its level.
+    """
+    best: dict[str, dict[str, float]] = defaultdict(dict)
+    for e in exercises:
+        if e.kind == "main" and e.enabled:
+            for m, v in e.load(settings.secondary_weight).items():
+                best[e.group][m] = max(best[e.group].get(m, 0.0), v)
+    cap: dict[str, float] = defaultdict(float)
+    for loads in best.values():
+        for m, v in loads.items():
+            cap[m] += settings.max_per_week_per_group * v
+    return dict(cap)
 
 
 class PlanningError(RuntimeError):
@@ -187,16 +211,19 @@ def _solve_week(exercises, settings: Settings, seed, history, previous_weeks, pr
     balanced = [m for m in settings.balanced_groups if m in vol and weights[m] > 0]
     target, upper = settings.weekly_target_sets, settings.weekly_max_sets
     n_win = prior_weeks + 1
+    cap = capacity(exercises, settings)
     terms = []
     rel = {}
+    eff = {}
     for m in balanced:
         tm = target * weights[m]
+        eff[m] = max(1e-6, min(tm, cap.get(m, 0.0)))   # reachable target
         short = pulp.LpVariable(f"short_{m}", lowBound=0)
         excess = pulp.LpVariable(f"excess_{m}", lowBound=0)
         prob += short >= tm - vol[m]
         prob += excess >= vol[m] - upper * weights[m]
         terms += [W_SHORTFALL * short, W_EXCESS * excess]
-        rel[m] = (vol[m] + prior_volume.get(m, 0.0)) * (1.0 / (n_win * tm))
+        rel[m] = (vol[m] + prior_volume.get(m, 0.0)) * (1.0 / (n_win * eff[m]))
         if m in muscles:
             freq = pulp.LpVariable(f"freq_{m}", lowBound=0)
             prob += freq >= 2 - pulp.lpSum(y[m, d] for d in days)
@@ -209,6 +236,26 @@ def _solve_week(exercises, settings: Settings, seed, history, previous_weeks, pr
             prob += dev >= mean - rel[m]
             terms.append(W_BALANCE * dev)
 
+    # smooth rolling 7-day volume across the week boundary: the window ending on day d (d < 6) holds the
+    # days d+1..6 of last week and 0..d of this week; it should be close to this week's volume
+    if previous_weeks:
+        prev_load = []
+        for ids in previous_weeks[0]:
+            ld: dict[str, float] = defaultdict(float)
+            for j in ids:
+                if j in by_id:
+                    for mm, v in by_id[j].load(sw).items():
+                        ld[mm] += v
+            prev_load.append(ld)
+        for m in balanced:
+            for d in range(6):
+                carried = sum(prev_load[k].get(m, 0.0) for k in range(d + 1, 7))
+                roll = carried + pulp.lpSum(loads[e.id].get(m, 0.0) * x[e.id, dd] for e in main for dd in range(d + 1))
+                r = pulp.LpVariable(f"roll_{m}_{d}", lowBound=0)
+                prob += r >= (roll - vol[m]) * (1.0 / eff[m])
+                prob += r >= (vol[m] - roll) * (1.0 / eff[m])
+                terms.append(W_ROLLING * r)
+
     # per-session volume per muscle group (diminishing returns above ~11 sets)
     for m in balanced:
         for d in days:
@@ -219,7 +266,7 @@ def _solve_week(exercises, settings: Settings, seed, history, previous_weeks, pr
     # very short sessions
     for d in days:
         v = pulp.LpVariable(f"shortday_{d}", lowBound=0)
-        prob += v >= 0.5 * budget * t[d] - pulp.lpSum(e.duration_s(tr) * x[e.id, d] for e in main)
+        prob += v >= SHORT_DAY_SHARE * budget * t[d] - pulp.lpSum(e.duration_s(tr) * x[e.id, d] for e in main)
         terms.append(W_SHORT_DAY / 60.0 * v)
 
     # variety: no repeating weekdays, random tie-breaking with weight settings.variety
