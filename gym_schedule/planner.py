@@ -62,8 +62,12 @@ def monday(d: date) -> date:
     return d - timedelta(days=d.weekday())
 
 
+PLAN_NEUTRAL_FIELDS = ("weight_kg", "weight_count", "equipment", "notes")  # editing these keeps the plan
+
+
 def fingerprint(exercises: list[Exercise], settings: Settings) -> str:
-    raw = json.dumps([e.to_dict() for e in exercises], sort_keys=True) + settings.fingerprint()
+    items = [{k: v for k, v in e.to_dict().items() if k not in PLAN_NEUTRAL_FIELDS} for e in exercises]
+    raw = json.dumps(items, sort_keys=True) + settings.fingerprint()
     return hashlib.sha1(raw.encode()).hexdigest()[:12]
 
 

@@ -1,11 +1,11 @@
-# Dark black-blue theme, same as the BESS valuation app (bess_valuation/app).
+# Dark black-blue theme of the BESS valuation app (bess_valuation/app), with purple as highlight colour.
 [theme]
 base = "dark"
-primaryColor = "#3987e5"
+primaryColor = "#9b6dff"
 backgroundColor = "#0b0f17"
 secondaryBackgroundColor = "#141c2b"
 textColor = "#e6e9ef"
-linkColor = "#6da7ec"
+linkColor = "#b79cff"
 linkUnderline = false
 borderColor = "#1e2633"
 showWidgetBorder = true
@@ -23,7 +23,7 @@ blueColor = "#3987e5"
 greenColor = "#199e70"
 redColor = "#e66767"
 orangeColor = "#d95926"
-chartCategoricalColors = ["#3987e5", "#d95926", "#199e70", "#c98500", "#d55181", "#008300", "#9085e9", "#e66767"]
+chartCategoricalColors = ["#9b6dff", "#3987e5", "#d95926", "#199e70", "#c98500", "#d55181", "#008300", "#e66767"]
 
 [theme.sidebar]
 backgroundColor = "#0e1420"

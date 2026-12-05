@@ -34,12 +34,12 @@ from gym_schedule.settings import DEFAULT_SETTINGS, Settings, load_settings, sav
 
 WEEKDAYS = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"]
 WD_SHORT = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"]
-ACCENT, MUTED, SURFACE = "#3987e5", "#9aa4b2", "#141c2b"
+ACCENT, MUTED, SURFACE = "#9b6dff", "#9aa4b2", "#141c2b"  # purple highlight
 
 CSS = """
 <style>
   .block-container {padding-top: 2.4rem; max-width: 1440px;}
-  .page-kicker {color: #6da7ec; font-size: 0.78rem; font-weight: 600; letter-spacing: 0.08em;
+  .page-kicker {color: #b79cff; font-size: 0.78rem; font-weight: 600; letter-spacing: 0.08em;
                 text-transform: uppercase; margin-bottom: -0.4rem;}
   .page-subtitle {color: #9aa4b2; margin: -0.5rem 0 1.6rem 0;}
   .facts {color: #9aa4b2; font-size: 0.86rem; line-height: 1.55;}
@@ -49,18 +49,20 @@ CSS = """
   div[data-testid="stMetricLabel"] p {color: #9aa4b2; font-size: 0.8rem;}
   .day-card {background: #121a27; border: 1px solid #1e2633; border-radius: 10px;
              padding: 0.7rem 0.8rem; min-height: 5.4rem;}
-  .day-card.active {border-color: #3987e5;}
+  .day-card.active {border-color: #9b6dff; box-shadow: 0 0 0 1px #9b6dff inset;}
   .day-card .wd {color: #9aa4b2; font-size: 0.76rem; font-weight: 600; text-transform: uppercase;
                  letter-spacing: 0.06em;}
   .day-card .dt {color: #e6e9ef; font-weight: 600;}
   .day-card .info {color: #9aa4b2; font-size: 0.82rem;}
   .day-card .rest {color: #6b7685; font-size: 0.82rem;}
   .day-card.week {min-height: 100%; padding: 0.7rem 0.6rem;}
-  .day-card .warm {color: #6da7ec; font-size: 0.74rem; margin-top: 0.35rem;}
+  .day-card .warm {color: #b79cff; font-size: 0.74rem; margin-top: 0.35rem;}
   .ex-list {color: #e6e9ef; font-size: 0.76rem; line-height: 1.4; padding-left: 1.0rem; margin: 0.35rem 0 0 0;
             hyphens: auto; overflow-wrap: normal;}
   .ex-list li {margin-bottom: 0.25rem;}
-  .ex-list li::marker {color: #6b7685;}
+  .ex-list li::marker {color: #9b6dff;}
+  div[data-testid="stMetricValue"] {color: #e6e9ef;}
+  div[data-testid="stMetric"]:first-child {border-left: 3px solid #9b6dff;}
 </style>
 """
 
@@ -127,6 +129,48 @@ def _day_rows(planner: Planner, day: DayPlan) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
+def _day_table(planner: Planner, day: DayPlan) -> None:
+    """Plan of the day; the weight column can be edited and saved (the plan itself does not change)."""
+    rows = _day_rows(planner, day)
+    ids = ([day.warmup] if day.warmup else []) + list(day.exercises)
+    rows.insert(0, "id", ids[:len(rows)])
+    kg = [planner.exercise(i).weight_kg if not (k == 0 and day.warmup) else None for k, i in enumerate(ids)]
+    kg = ["" if w is None else f"{w:g}".replace(".", ",") for w in kg]  # text: empty cell, decimal comma
+    count = [planner.exercise(i).weight_count for i in ids]
+    rows.insert(rows.columns.get_loc("Gewicht"), "kg", kg[:len(rows)])
+    rows["Gewicht"] = [f"{c} × {planner.exercise(i).equipment}" if c > 1 else planner.exercise(i).equipment
+                       for i, c in zip(ids, count)]
+    rows = rows.rename(columns={"Gewicht": "Gerät / Anzahl"})
+    st.caption("Gewicht in kg direkt in der Tabelle ändern (je Hantel bzw. Zusatzgewicht), dann speichern. "
+               "Der Plan bleibt dabei unverändert.")
+    edited = st.data_editor(
+        rows, hide_index=True, width="stretch", key=f"day_{day.date}",
+        disabled=[c for c in rows.columns if c != "kg"],
+        column_config={"id": None, "kg": st.column_config.TextColumn(
+            "Gewicht [kg]", validate=r"^\s*(\d+([.,]\d+)?)?\s*$",
+            help="z. B. 22,5 – leer = ohne Gewicht / Körpergewicht")})
+    changes = {}
+    def to_kg(text) -> float | None:
+        text = str(text or "").strip().replace(",", ".")
+        try:
+            return float(text) if text else None
+        except ValueError:
+            return None
+
+    for ex_id, old, new in zip(edited["id"], kg, edited["kg"]):
+        old, new = to_kg(old), to_kg(new)
+        if new != old and ex_id != day.warmup:
+            changes[ex_id] = new
+    if changes and st.button(f"{len(changes)} Gewicht(e) speichern", type="primary", icon=":material/save:"):
+        exercises = load_exercises()
+        for e in exercises:
+            if e.id in changes:
+                e.weight_kg = changes[e.id]
+        save_exercises(exercises)
+        st.toast("Gewichte gespeichert", icon=":material/fitness_center:")
+        st.rerun()
+
+
 def _week_strip(planner: Planner, week: WeekPlan, selected: date) -> None:
     cols = st.columns(7, gap="small")
     for col, day in zip(cols, week.days):
@@ -180,7 +224,7 @@ def today_page() -> None:
         m[1].metric("Übungen", len(exercises), help="ohne Aufwärmen")
         m[2].metric("Sätze", sum(e.sets for e in exercises))
         m[3].metric("Muskelgruppen", len(primary), help=", ".join(display_name(x) for x in primary))
-        st.dataframe(_day_rows(planner, day), hide_index=True, width="stretch", height="content")
+        _day_table(planner, day)
         notes = [(e.name, e.notes) for e in exercises if e.notes]
         if notes:
             with st.expander("Hinweise zu den Übungen"):
@@ -352,6 +396,8 @@ def plans_page() -> None:
                               help="Längere Aufwärmübungen werden auf diese Länge gekürzt")
         focus_on = c.toggle("Fokus: Muskelgruppen pro Tag begrenzen", plan.max_muscle_groups_per_day is not None)
         focus = c.number_input("Max. Hauptmuskelgruppen pro Tag", 1, 12, plan.max_muscle_groups_per_day or 3)
+        days = c.slider("Trainingstage pro Woche", 1, 7, (plan.min_training_days, plan.max_training_days),
+                        help="Rest der Woche sind Pausentage")
         make_default = c.toggle("Als Standardplan verwenden", pid == catalog.default)
         st.markdown("**Gewichtung der Muskelgruppen** – 1 = normal, 1.2 = etwas mehr Volumen, 0 = nicht ausgleichen")
         weights = pd.DataFrame([{"key": m, "Muskelgruppe": display_name(m), "Gewicht": plan.weight(m)}
@@ -363,7 +409,7 @@ def plans_page() -> None:
             try:
                 new = PlanConfig(pid, name, int(max_min), int(warm),
                                  {r["key"]: float(r["Gewicht"]) for r in w_ed.to_dict("records")},
-                                 int(focus) if focus_on else None, desc)
+                                 int(focus) if focus_on else None, int(days[0]), int(days[1]), desc)
                 plans = [new if p.id == pid else p for p in catalog.plans]
                 save_plan_catalog(PlanCatalog(pid if make_default else catalog.default, plans))
                 Planner(pid).clear_future()
@@ -411,8 +457,7 @@ def settings_page() -> None:
             coverage = st.number_input("Jede Übung mind. einmal in … Wochen", 1, 4, s.coverage_weeks)
         with c2:
             st.markdown("**Trainings- und Pausentage**")
-            min_d = st.number_input("Min. Trainingstage pro Woche", 1, 7, s.min_training_days)
-            max_d = st.number_input("Max. Trainingstage pro Woche", 1, 7, s.max_training_days)
+            st.caption("Die Anzahl der Trainingstage ist Teil der Trainingspläne.")
             cons = st.number_input("Max. Trainingstage am Stück", 1, 7, s.max_consecutive_days)
             avail = st.multiselect("Mögliche Wochentage", list(range(7)), s.available_weekdays,
                                    format_func=lambda i: WEEKDAYS[i])
@@ -438,8 +483,7 @@ def settings_page() -> None:
         if st.form_submit_button("Speichern", type="primary", icon=":material/save:"):
             new = Settings.from_dict({
                 **s.to_dict(), "transition_s": int(trans), "variety": float(variety),
-                "coverage_weeks": int(coverage), "balance_window_weeks": int(window), "min_training_days": int(min(min_d, max_d)),
-                "max_training_days": int(max_d), "max_consecutive_days": int(cons),
+                "coverage_weeks": int(coverage), "balance_window_weeks": int(window), "max_consecutive_days": int(cons),
                 "available_weekdays": sorted(avail), "weekly_target_sets": float(target),
                 "weekly_max_sets": float(max(upper, target)), "session_max_sets": float(sess),
                 "secondary_weight": float(sec), "max_per_week_per_group": int(per_week),

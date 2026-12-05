@@ -21,7 +21,9 @@
         "quads": 1.0
       },
       "max_muscle_groups_per_day": null,
-      "description": "Bizeps und Bauch leicht höher gewichtet (1.2), sonst alle gleich; 1 h 15 min inkl. 10 min Aufwärmen"
+      "description": "Bizeps und Bauch leicht höher gewichtet (1.2), sonst alle gleich; 1 h 15 min inkl. 10 min Aufwärmen",
+      "min_training_days": 5,
+      "max_training_days": 5
     },
     {
       "id": "kurz",
@@ -43,7 +45,9 @@
         "quads": 1.0
       },
       "max_muscle_groups_per_day": null,
-      "description": "Für knappe Tage: 45 min inkl. 5 min Aufwärmen"
+      "description": "Für knappe Tage: 45 min inkl. 5 min Aufwärmen",
+      "min_training_days": 5,
+      "max_training_days": 6
     },
     {
       "id": "fokus",
@@ -65,7 +69,9 @@
         "quads": 1.0
       },
       "max_muscle_groups_per_day": 3,
-      "description": "Pro Tag höchstens 3 Hauptmuskelgruppen, diese dafür mit mehreren Übungen"
+      "description": "Pro Tag höchstens 3 Hauptmuskelgruppen, diese dafür mit mehreren Übungen",
+      "min_training_days": 5,
+      "max_training_days": 5
     }
   ]
 }
