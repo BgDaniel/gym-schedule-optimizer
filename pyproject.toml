@@ -1,0 +1,29 @@
+[project]
+name = "gym_schedule"
+version = "0.1.0"
+description = "Daily gym training plans from an exercise list: a weekly MILP balances muscle groups under time, recovery and rest-day constraints."
+authors = [
+    {name = "Daniel.BergerMat@t-online.de"}
+]
+readme = "README.md"
+requires-python = ">=3.11,<3.15"
+dependencies = [
+    "pandas (>=2.2)",
+    "pulp (>=2.8,<4.0)",
+]
+
+[tool.poetry]
+packages = [{include = "gym_schedule"}]
+
+[tool.poetry.group.dev.dependencies]
+pytest = ">=8.0"
+
+[tool.poetry.group.app]
+optional = true
+
+[tool.poetry.group.app.dependencies]
+streamlit = ">=1.40"
+
+[build-system]
+requires = ["poetry-core>=2.0.0,<3.0.0"]
+build-backend = "poetry.core.masonry.api"

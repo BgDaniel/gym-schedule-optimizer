@@ -1,0 +1,62 @@
+"""Planner settings (data/settings.json)."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+from dataclasses import asdict, dataclass, field, fields
+from datetime import date
+from pathlib import Path
+
+from gym_schedule.muscles import BALANCED_GROUPS, DEFAULT_RECOVERY_HOURS
+
+DEFAULT_SETTINGS = Path(__file__).resolve().parent.parent / "data" / "settings.json"
+
+
+@dataclass
+class Settings:
+    max_session_minutes: int = 75            # incl. warm-up, e.g. 1 h 15 min
+    max_warmup_minutes: int = 10             # every session starts with one warm-up of at most this length
+    transition_s: int = 60                   # changing between exercises
+    max_training_days: int = 5               # per week
+    min_training_days: int = 3
+    max_consecutive_days: int = 3            # then a rest day is forced
+    available_weekdays: list[int] = field(default_factory=lambda: [0, 1, 2, 3, 4, 5, 6])  # 0 = Monday
+    weekly_target_sets: float = 12.0         # weighted sets per balanced muscle group and week (trained: 12-20)
+    weekly_max_sets: float = 20.0            # above this the model is penalised
+    session_max_sets: float = 11.0           # weighted sets per muscle group in one session (plateau ~11)
+    secondary_weight: float = 0.5            # a set counts this much for a secondary muscle
+    max_per_week_per_group: int = 2          # how often the same exercise (group) per week
+    recovery_hours: dict[str, int] = field(default_factory=lambda: dict(DEFAULT_RECOVERY_HOURS))
+    balanced_groups: list[str] = field(default_factory=lambda: list(BALANCED_GROUPS))
+    anchor_date: str = "2026-11-30"          # Monday of the first planned week
+    seed: int = 7                            # changes the variation between equivalent plans
+    solver_time_limit_s: int = 20
+
+    @property
+    def anchor(self) -> date:
+        return date.fromisoformat(self.anchor_date)
+
+    def to_dict(self) -> dict:
+        return asdict(self)
+
+    @classmethod
+    def from_dict(cls, data: dict) -> "Settings":
+        known = {f.name for f in fields(cls)}
+        s = cls(**{k: v for k, v in data.items() if k in known})
+        s.recovery_hours = {**DEFAULT_RECOVERY_HOURS, **s.recovery_hours}
+        return s
+
+    def fingerprint(self) -> str:
+        return hashlib.sha1(json.dumps(self.to_dict(), sort_keys=True).encode()).hexdigest()[:12]
+
+
+def load_settings(path: Path | str = DEFAULT_SETTINGS) -> Settings:
+    p = Path(path)
+    if not p.exists():
+        return Settings()
+    return Settings.from_dict(json.loads(p.read_text(encoding="utf-8")))
+
+
+def save_settings(settings: Settings, path: Path | str = DEFAULT_SETTINGS) -> None:
+    Path(path).write_text(json.dumps(settings.to_dict(), indent=2, ensure_ascii=False) + "\n", encoding="utf-8")

@@ -1,0 +1,804 @@
+{
+  "exercises": [
+    {
+      "id": "warmup_jump_rope",
+      "name": "Jump rope",
+      "primary": [
+        "cardio",
+        "calves"
+      ],
+      "secondary": [
+        "forearms",
+        "shoulders"
+      ],
+      "sets": 1,
+      "reps": null,
+      "reps_detail": "",
+      "each_side": false,
+      "hold_s": 450,
+      "weight_kg": null,
+      "weight_count": 1,
+      "equipment": "Bodyweight",
+      "set_duration_s": 450,
+      "rest_s": 0,
+      "group": "warmup_jump_rope",
+      "kind": "warmup",
+      "enabled": true,
+      "notes": "Aufwärmen a – jede zweite Einheit"
+    },
+    {
+      "id": "warmup_forearm_plank",
+      "name": "Forearm plank",
+      "primary": [
+        "core"
+      ],
+      "secondary": [
+        "glutes",
+        "shoulders"
+      ],
+      "sets": 4,
+      "reps": null,
+      "reps_detail": "",
+      "each_side": false,
+      "hold_s": 120,
+      "weight_kg": null,
+      "weight_count": 1,
+      "equipment": "Bodyweight, Matte",
+      "set_duration_s": 120,
+      "rest_s": 30,
+      "group": "warmup_forearm_plank",
+      "kind": "warmup",
+      "enabled": true,
+      "notes": "Aufwärmen b – jede zweite Einheit. Im Plan stand zusätzlich '3 min 30 s' – bitte prüfen."
+    },
+    {
+      "id": "situps_one_sided_db",
+      "name": "Sit-ups one-sided (with dumbbells)",
+      "primary": [
+        "obliques",
+        "core"
+      ],
+      "secondary": [
+        "hip_flexors"
+      ],
+      "sets": 4,
+      "reps": 25,
+      "reps_detail": "",
+      "each_side": false,
+      "hold_s": null,
+      "weight_kg": 16.25,
+      "weight_count": 2,
+      "equipment": "Dumbbells",
+      "set_duration_s": 75,
+      "rest_s": 45,
+      "group": "situps_one_sided_db",
+      "kind": "main",
+      "enabled": true,
+      "notes": "Keine Zeit im Plan – Satzdauer geschätzt."
+    },
+    {
+      "id": "situps_central_db",
+      "name": "Sit-ups central (with dumbbells)",
+      "primary": [
+        "core"
+      ],
+      "secondary": [
+        "hip_flexors"
+      ],
+      "sets": 2,
+      "reps": 30,
+      "reps_detail": "",
+      "each_side": false,
+      "hold_s": null,
+      "weight_kg": 16.25,
+      "weight_count": 2,
+      "equipment": "Dumbbells",
+      "set_duration_s": 90,
+      "rest_s": 45,
+      "group": "situps_central_db",
+      "kind": "main",
+      "enabled": true,
+      "notes": "Keine Zeit im Plan – Satzdauer geschätzt."
+    },
+    {
+      "id": "russian_twist",
+      "name": "Russian twist",
+      "primary": [
+        "obliques"
+      ],
+      "secondary": [
+        "core",
+        "hip_flexors"
+      ],
+      "sets": 6,
+      "reps": 25,
+      "reps_detail": "",
+      "each_side": false,
+      "hold_s": null,
+      "weight_kg": 5,
+      "weight_count": 1,
+      "equipment": "Gewicht",
+      "set_duration_s": 60,
+      "rest_s": 30,
+      "group": "russian_twist",
+      "kind": "main",
+      "enabled": true,
+      "notes": "Muskelgruppen fehlten im Plan – ergänzt. Keine Zeit im Plan – Satzdauer geschätzt."
+    },
+    {
+      "id": "biceps_curls_db_a",
+      "name": "Biceps curls (dumbbells)",
+      "primary": [
+        "biceps"
+      ],
+      "secondary": [
+        "forearms"
+      ],
+      "sets": 3,
+      "reps": 10,
+      "reps_detail": "",
+      "each_side": true,
+      "hold_s": null,
+      "weight_kg": 11.25,
+      "weight_count": 2,
+      "equipment": "Dumbbells",
+      "set_duration_s": 95,
+      "rest_s": 60,
+      "group": "biceps_curls_db",
+      "kind": "main",
+      "enabled": true,
+      "notes": "Variante aus Session 2a"
+    },
+    {
+      "id": "biceps_curls_db_b",
+      "name": "Biceps curls (dumbbells)",
+      "primary": [
+        "biceps"
+      ],
+      "secondary": [
+        "forearms"
+      ],
+      "sets": 3,
+      "reps": 10,
+      "reps_detail": "",
+      "each_side": false,
+      "hold_s": null,
+      "weight_kg": 10.0,
+      "weight_count": 2,
+      "equipment": "Dumbbells",
+      "set_duration_s": 95,
+      "rest_s": 60,
+      "group": "biceps_curls_db",
+      "kind": "main",
+      "enabled": true,
+      "notes": "Variante aus Session 2b"
+    },
+    {
+      "id": "tricep_dips_a",
+      "name": "Tricep dips",
+      "primary": [
+        "triceps"
+      ],
+      "secondary": [
+        "chest",
+        "shoulders"
+      ],
+      "sets": 6,
+      "reps": 25,
+      "reps_detail": "",
+      "each_side": false,
+      "hold_s": null,
+      "weight_kg": null,
+      "weight_count": 1,
+      "equipment": "Bodyweight",
+      "set_duration_s": 50,
+      "rest_s": 60,
+      "group": "tricep_dips",
+      "kind": "main",
+      "enabled": true,
+      "notes": "Variante aus Session 2a"
+    },
+    {
+      "id": "tricep_dips_b",
+      "name": "Tricep dips",
+      "primary": [
+        "triceps"
+      ],
+      "secondary": [
+        "chest",
+        "shoulders"
+      ],
+      "sets": 3,
+      "reps": 50,
+      "reps_detail": "",
+      "each_side": false,
+      "hold_s": null,
+      "weight_kg": null,
+      "weight_count": 1,
+      "equipment": "Bodyweight",
+      "set_duration_s": 50,
+      "rest_s": 60,
+      "group": "tricep_dips",
+      "kind": "main",
+      "enabled": true,
+      "notes": "Variante aus Session 2b"
+    },
+    {
+      "id": "db_pullover",
+      "name": "Dumbbell pullover",
+      "primary": [
+        "chest",
+        "lats"
+      ],
+      "secondary": [
+        "triceps",
+        "core"
+      ],
+      "sets": 3,
+      "reps": 20,
+      "reps_detail": "",
+      "each_side": false,
+      "hold_s": null,
+      "weight_kg": 11.25,
+      "weight_count": 2,
+      "equipment": "Dumbbells",
+      "set_duration_s": 90,
+      "rest_s": 60,
+      "group": "db_pullover",
+      "kind": "main",
+      "enabled": true,
+      "notes": ""
+    },
+    {
+      "id": "reverse_hyper_a",
+      "name": "Reverse hyperextensions",
+      "primary": [
+        "lower_back",
+        "glutes"
+      ],
+      "secondary": [
+        "hamstrings"
+      ],
+      "sets": 2,
+      "reps": 50,
+      "reps_detail": "",
+      "each_side": false,
+      "hold_s": null,
+      "weight_kg": null,
+      "weight_count": 1,
+      "equipment": "Bodyweight",
+      "set_duration_s": 90,
+      "rest_s": 60,
+      "group": "reverse_hyper",
+      "kind": "main",
+      "enabled": true,
+      "notes": "Variante aus Session 2a"
+    },
+    {
+      "id": "reverse_hyper_b",
+      "name": "Reverse hyperextensions",
+      "primary": [
+        "lower_back",
+        "glutes"
+      ],
+      "secondary": [
+        "hamstrings"
+      ],
+      "sets": 2,
+      "reps": 40,
+      "reps_detail": "",
+      "each_side": false,
+      "hold_s": null,
+      "weight_kg": null,
+      "weight_count": 1,
+      "equipment": "Bodyweight",
+      "set_duration_s": 90,
+      "rest_s": 60,
+      "group": "reverse_hyper",
+      "kind": "main",
+      "enabled": true,
+      "notes": "Variante aus Session 2b"
+    },
+    {
+      "id": "biceps_curls_barbell_a",
+      "name": "Biceps curls (barbell)",
+      "primary": [
+        "biceps"
+      ],
+      "secondary": [
+        "forearms"
+      ],
+      "sets": 3,
+      "reps": 10,
+      "reps_detail": "",
+      "each_side": false,
+      "hold_s": null,
+      "weight_kg": 20.25,
+      "weight_count": 2,
+      "equipment": "Barbell",
+      "set_duration_s": 65,
+      "rest_s": 60,
+      "group": "biceps_curls_barbell",
+      "kind": "main",
+      "enabled": true,
+      "notes": "Variante aus Session 2a"
+    },
+    {
+      "id": "biceps_curls_barbell_b",
+      "name": "Biceps curls (barbell)",
+      "primary": [
+        "biceps"
+      ],
+      "secondary": [
+        "forearms"
+      ],
+      "sets": 3,
+      "reps": 10,
+      "reps_detail": "",
+      "each_side": false,
+      "hold_s": null,
+      "weight_kg": 18.75,
+      "weight_count": 2,
+      "equipment": "Barbell",
+      "set_duration_s": 65,
+      "rest_s": 60,
+      "group": "biceps_curls_barbell",
+      "kind": "main",
+      "enabled": true,
+      "notes": "Variante aus Session 2b"
+    },
+    {
+      "id": "lateral_raise_band",
+      "name": "Lateral raise (resistance band)",
+      "primary": [
+        "shoulders"
+      ],
+      "secondary": [
+        "upper_back"
+      ],
+      "sets": 6,
+      "reps": 15,
+      "reps_detail": "",
+      "each_side": false,
+      "hold_s": null,
+      "weight_kg": null,
+      "weight_count": 1,
+      "equipment": "Resistance band rot",
+      "set_duration_s": 135,
+      "rest_s": 45,
+      "group": "lateral_raise_band",
+      "kind": "main",
+      "enabled": true,
+      "notes": ""
+    },
+    {
+      "id": "single_leg_glute_bridge",
+      "name": "Single-leg glute bridge",
+      "primary": [
+        "glutes"
+      ],
+      "secondary": [
+        "hamstrings",
+        "core"
+      ],
+      "sets": 2,
+      "reps": 25,
+      "reps_detail": "",
+      "each_side": true,
+      "hold_s": null,
+      "weight_kg": null,
+      "weight_count": 1,
+      "equipment": "Bodyweight",
+      "set_duration_s": 90,
+      "rest_s": 45,
+      "group": "single_leg_glute_bridge",
+      "kind": "main",
+      "enabled": true,
+      "notes": ""
+    },
+    {
+      "id": "inverted_pushups_a",
+      "name": "Inverted push-ups (wide and narrow)",
+      "primary": [
+        "chest",
+        "triceps"
+      ],
+      "secondary": [
+        "shoulders"
+      ],
+      "sets": 2,
+      "reps": 25,
+      "reps_detail": "",
+      "each_side": false,
+      "hold_s": null,
+      "weight_kg": null,
+      "weight_count": 1,
+      "equipment": "Bodyweight",
+      "set_duration_s": 30,
+      "rest_s": 60,
+      "group": "inverted_pushups",
+      "kind": "main",
+      "enabled": true,
+      "notes": "Variante aus Session 2a"
+    },
+    {
+      "id": "inverted_pushups_b",
+      "name": "Inverted push-ups (wide and narrow)",
+      "primary": [
+        "chest",
+        "triceps"
+      ],
+      "secondary": [
+        "shoulders"
+      ],
+      "sets": 1,
+      "reps": 50,
+      "reps_detail": "",
+      "each_side": false,
+      "hold_s": null,
+      "weight_kg": null,
+      "weight_count": 1,
+      "equipment": "Bodyweight",
+      "set_duration_s": 30,
+      "rest_s": 0,
+      "group": "inverted_pushups",
+      "kind": "main",
+      "enabled": true,
+      "notes": "Variante aus Session 2b"
+    },
+    {
+      "id": "bench_dips_short",
+      "name": "Bench dips",
+      "primary": [
+        "triceps"
+      ],
+      "secondary": [
+        "chest",
+        "shoulders"
+      ],
+      "sets": 1,
+      "reps": 10,
+      "reps_detail": "",
+      "each_side": false,
+      "hold_s": null,
+      "weight_kg": null,
+      "weight_count": 1,
+      "equipment": "Bodyweight",
+      "set_duration_s": 30,
+      "rest_s": 0,
+      "group": "bench_dips",
+      "kind": "main",
+      "enabled": true,
+      "notes": "Variante aus Session 2a/2b"
+    },
+    {
+      "id": "bench_dips_long",
+      "name": "Bench dips",
+      "primary": [
+        "triceps"
+      ],
+      "secondary": [
+        "chest",
+        "shoulders"
+      ],
+      "sets": 1,
+      "reps": 50,
+      "reps_detail": "",
+      "each_side": false,
+      "hold_s": null,
+      "weight_kg": null,
+      "weight_count": 1,
+      "equipment": "Bodyweight",
+      "set_duration_s": 45,
+      "rest_s": 0,
+      "group": "bench_dips",
+      "kind": "main",
+      "enabled": true,
+      "notes": "Zeile '1 × 50, 45 sec' ohne Namen in Session 2a – als Bench-dips-Variante übernommen, bitte prüfen."
+    },
+    {
+      "id": "bench_dips_9x10",
+      "name": "Bench dips",
+      "primary": [
+        "triceps"
+      ],
+      "secondary": [
+        "chest",
+        "shoulders"
+      ],
+      "sets": 9,
+      "reps": 10,
+      "reps_detail": "",
+      "each_side": false,
+      "hold_s": null,
+      "weight_kg": null,
+      "weight_count": 1,
+      "equipment": "Bodyweight",
+      "set_duration_s": 25,
+      "rest_s": 45,
+      "group": "bench_dips",
+      "kind": "main",
+      "enabled": true,
+      "notes": "Variante aus Session 3"
+    },
+    {
+      "id": "glute_bridge",
+      "name": "Glute bridge",
+      "primary": [
+        "glutes"
+      ],
+      "secondary": [
+        "hamstrings"
+      ],
+      "sets": 4,
+      "reps": null,
+      "reps_detail": "2 × 15, 2 × 10",
+      "each_side": false,
+      "hold_s": null,
+      "weight_kg": null,
+      "weight_count": 1,
+      "equipment": "Bodyweight",
+      "set_duration_s": 40,
+      "rest_s": 45,
+      "group": "glute_bridge",
+      "kind": "main",
+      "enabled": true,
+      "notes": ""
+    },
+    {
+      "id": "pullup_narrow_overhand",
+      "name": "Pull-up narrow (overhand grip)",
+      "primary": [
+        "lats",
+        "upper_back"
+      ],
+      "secondary": [
+        "biceps",
+        "forearms"
+      ],
+      "sets": 3,
+      "reps": 15,
+      "reps_detail": "",
+      "each_side": false,
+      "hold_s": null,
+      "weight_kg": null,
+      "weight_count": 1,
+      "equipment": "Bodyweight",
+      "set_duration_s": 35,
+      "rest_s": 90,
+      "group": "pullup_narrow_overhand",
+      "kind": "main",
+      "enabled": true,
+      "notes": "Bizeps als Hilfsmuskel ergänzt."
+    },
+    {
+      "id": "pullup_wide_overhand",
+      "name": "Pull-up wide (overhand grip)",
+      "primary": [
+        "lats"
+      ],
+      "secondary": [
+        "upper_back",
+        "biceps"
+      ],
+      "sets": 3,
+      "reps": 15,
+      "reps_detail": "",
+      "each_side": false,
+      "hold_s": null,
+      "weight_kg": null,
+      "weight_count": 1,
+      "equipment": "Bodyweight",
+      "set_duration_s": 35,
+      "rest_s": 90,
+      "group": "pullup_wide_overhand",
+      "kind": "main",
+      "enabled": true,
+      "notes": "Bizeps als Hilfsmuskel ergänzt."
+    },
+    {
+      "id": "parallettes_pushups",
+      "name": "Deep parallettes push-ups",
+      "primary": [
+        "chest",
+        "triceps"
+      ],
+      "secondary": [
+        "shoulders",
+        "core"
+      ],
+      "sets": 9,
+      "reps": 10,
+      "reps_detail": "",
+      "each_side": false,
+      "hold_s": null,
+      "weight_kg": null,
+      "weight_count": 1,
+      "equipment": "Parallettes",
+      "set_duration_s": 35,
+      "rest_s": 45,
+      "group": "parallettes_pushups",
+      "kind": "main",
+      "enabled": true,
+      "notes": ""
+    },
+    {
+      "id": "chinup_narrow_underhand",
+      "name": "Pull-up narrow (underhand grip)",
+      "primary": [
+        "lats",
+        "biceps"
+      ],
+      "secondary": [
+        "upper_back",
+        "forearms"
+      ],
+      "sets": 2,
+      "reps": 15,
+      "reps_detail": "",
+      "each_side": false,
+      "hold_s": null,
+      "weight_kg": null,
+      "weight_count": 1,
+      "equipment": "Bodyweight",
+      "set_duration_s": 35,
+      "rest_s": 90,
+      "group": "chinup_narrow_underhand",
+      "kind": "main",
+      "enabled": true,
+      "notes": "Untergriff eng = Chin-up: Bizeps ist hier Hauptmuskel (im Plan fehlte er)."
+    },
+    {
+      "id": "chinup_wide_underhand",
+      "name": "Pull-up wide (underhand grip)",
+      "primary": [
+        "lats"
+      ],
+      "secondary": [
+        "biceps",
+        "upper_back"
+      ],
+      "sets": 2,
+      "reps": 15,
+      "reps_detail": "",
+      "each_side": false,
+      "hold_s": null,
+      "weight_kg": null,
+      "weight_count": 1,
+      "equipment": "Bodyweight",
+      "set_duration_s": 40,
+      "rest_s": 90,
+      "group": "chinup_wide_underhand",
+      "kind": "main",
+      "enabled": true,
+      "notes": "Bizeps als Hilfsmuskel ergänzt."
+    },
+    {
+      "id": "bulgarian_split_squat",
+      "name": "Bulgarian split squats",
+      "primary": [
+        "quads",
+        "glutes"
+      ],
+      "secondary": [
+        "hamstrings",
+        "core"
+      ],
+      "sets": 12,
+      "reps": 10,
+      "reps_detail": "",
+      "each_side": false,
+      "hold_s": null,
+      "weight_kg": 12.5,
+      "weight_count": 2,
+      "equipment": "Dumbbells",
+      "set_duration_s": 50,
+      "rest_s": 45,
+      "group": "bulgarian_split_squat",
+      "kind": "main",
+      "enabled": true,
+      "notes": "Im Namen stand 'with 20 kg', in der Tabelle 2 × 12.5 kg – Tabellenwert übernommen."
+    },
+    {
+      "id": "ab_wheel_rollout",
+      "name": "Ab wheel rollout",
+      "primary": [
+        "core"
+      ],
+      "secondary": [
+        "lats",
+        "shoulders"
+      ],
+      "sets": 6,
+      "reps": 25,
+      "reps_detail": "",
+      "each_side": false,
+      "hold_s": null,
+      "weight_kg": null,
+      "weight_count": 1,
+      "equipment": "Ab wheel",
+      "set_duration_s": 90,
+      "rest_s": 45,
+      "group": "ab_wheel_rollout",
+      "kind": "main",
+      "enabled": true,
+      "notes": "Latissimus als Hilfsmuskel ergänzt."
+    },
+    {
+      "id": "db_chest_fly",
+      "name": "Dumbbell chest fly",
+      "primary": [
+        "chest"
+      ],
+      "secondary": [
+        "shoulders"
+      ],
+      "sets": 6,
+      "reps": 15,
+      "reps_detail": "",
+      "each_side": false,
+      "hold_s": null,
+      "weight_kg": 12.5,
+      "weight_count": 2,
+      "equipment": "Dumbbells",
+      "set_duration_s": 60,
+      "rest_s": 60,
+      "group": "db_chest_fly",
+      "kind": "main",
+      "enabled": true,
+      "notes": ""
+    },
+    {
+      "id": "db_chest_press",
+      "name": "Chest press",
+      "primary": [
+        "chest"
+      ],
+      "secondary": [
+        "triceps",
+        "shoulders"
+      ],
+      "sets": 6,
+      "reps": 15,
+      "reps_detail": "",
+      "each_side": false,
+      "hold_s": null,
+      "weight_kg": 20.0,
+      "weight_count": 2,
+      "equipment": "Dumbbells",
+      "set_duration_s": 90,
+      "rest_s": 60,
+      "group": "db_chest_press",
+      "kind": "main",
+      "enabled": true,
+      "notes": "Muskelgruppen fehlten im Plan – ergänzt."
+    },
+    {
+      "id": "renegade_row",
+      "name": "Renegade row",
+      "primary": [
+        "upper_back",
+        "lats"
+      ],
+      "secondary": [
+        "biceps",
+        "core",
+        "shoulders"
+      ],
+      "sets": 6,
+      "reps": 10,
+      "reps_detail": "",
+      "each_side": true,
+      "hold_s": null,
+      "weight_kg": 10.0,
+      "weight_count": 2,
+      "equipment": "Dumbbells",
+      "set_duration_s": 45,
+      "rest_s": 60,
+      "group": "renegade_row",
+      "kind": "main",
+      "enabled": true,
+      "notes": ""
+    }
+  ]
+}

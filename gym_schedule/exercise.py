@@ -1,0 +1,111 @@
+"""The Exercise class and the JSON exercise list (data/exercises.json)."""
+
+from __future__ import annotations
+
+import json
+from dataclasses import asdict, dataclass, field, fields
+from pathlib import Path
+
+from gym_schedule.muscles import MUSCLE_GROUPS
+
+DEFAULT_EXERCISES = Path(__file__).resolve().parent.parent / "data" / "exercises.json"
+
+KINDS = ("warmup", "main")
+
+
+@dataclass
+class Exercise:
+    """One exercise as it is done in a session.
+
+    Muscle load: every set counts fully for each primary muscle group and with
+    ``Settings.secondary_weight`` (default 0.5) for each secondary group.
+    Duration of one session slot: sets * set_duration_s + (sets - 1) * rest_s
+    (plus the transition time from the settings).
+    """
+
+    id: str                          # unique key, e.g. "biceps_curls_db_a"
+    name: str                        # as shown in the plan
+    primary: list[str]               # main muscle groups (keys of MUSCLE_GROUPS)
+    secondary: list[str] = field(default_factory=list)
+    sets: int = 3
+    reps: int | None = None          # repetitions per set (None for timed exercises)
+    reps_detail: str = ""            # free text if sets differ, e.g. "2×15, 2×10"
+    each_side: bool = False          # reps are per side
+    hold_s: int | None = None        # hold time per set for timed exercises (plank)
+    weight_kg: float | None = None   # weight per implement, None = bodyweight
+    weight_count: int = 1            # number of implements, e.g. 2 dumbbells
+    equipment: str = "Bodyweight"
+    set_duration_s: int = 45         # working time of one set
+    rest_s: int = 60                 # rest between two sets
+    group: str = ""                  # variants of the same exercise share a group: at most one per day
+    kind: str = "main"               # "warmup" or "main"
+    enabled: bool = True
+    notes: str = ""
+
+    def __post_init__(self) -> None:
+        if not self.group:
+            self.group = self.id
+        unknown = [m for m in self.primary + self.secondary if m not in MUSCLE_GROUPS]
+        if unknown:
+            raise ValueError(f"{self.id}: unknown muscle group(s) {unknown}; allowed: {list(MUSCLE_GROUPS)}")
+        if not self.primary:
+            raise ValueError(f"{self.id}: at least one primary muscle group is required")
+        if self.kind not in KINDS:
+            raise ValueError(f"{self.id}: kind must be one of {KINDS}")
+        if self.sets < 1:
+            raise ValueError(f"{self.id}: sets must be >= 1")
+
+    # ------------------------------------------------------------------ derived values
+
+    def duration_s(self, transition_s: int = 0) -> int:
+        """Time the exercise takes in a session, including rests and the transition."""
+        return self.sets * self.set_duration_s + (self.sets - 1) * self.rest_s + transition_s
+
+    def load(self, secondary_weight: float = 0.5) -> dict[str, float]:
+        """Weighted sets per muscle group for one execution."""
+        out = {m: float(self.sets) for m in self.primary}
+        for m in self.secondary:
+            out[m] = out.get(m, 0.0) + secondary_weight * self.sets
+        return out
+
+    def volume_text(self) -> str:
+        if self.reps_detail:
+            text = self.reps_detail
+        elif self.hold_s:
+            text = f"{self.sets} × {self.hold_s // 60}:{self.hold_s % 60:02d} min" if self.hold_s >= 60 \
+                else f"{self.sets} × {self.hold_s} s"
+        elif self.reps:
+            text = f"{self.sets} × {self.reps}"
+        else:
+            text = f"{self.sets} Sätze"
+        return text + (" je Seite" if self.each_side else "")
+
+    def weight_text(self) -> str:
+        if self.weight_kg is None:
+            return self.equipment
+        w = f"{self.weight_kg:g} kg"
+        return f"{self.weight_count} × {w}" if self.weight_count > 1 else w
+
+    def to_dict(self) -> dict:
+        return asdict(self)
+
+    @classmethod
+    def from_dict(cls, data: dict) -> "Exercise":
+        known = {f.name for f in fields(cls)}
+        return cls(**{k: v for k, v in data.items() if k in known})
+
+
+def load_exercises(path: Path | str = DEFAULT_EXERCISES) -> list[Exercise]:
+    raw = json.loads(Path(path).read_text(encoding="utf-8"))
+    items = raw["exercises"] if isinstance(raw, dict) else raw
+    exercises = [Exercise.from_dict(d) for d in items]
+    ids = [e.id for e in exercises]
+    dupes = {i for i in ids if ids.count(i) > 1}
+    if dupes:
+        raise ValueError(f"duplicate exercise ids: {sorted(dupes)}")
+    return exercises
+
+
+def save_exercises(exercises: list[Exercise], path: Path | str = DEFAULT_EXERCISES) -> None:
+    payload = {"exercises": [e.to_dict() for e in exercises]}
+    Path(path).write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
