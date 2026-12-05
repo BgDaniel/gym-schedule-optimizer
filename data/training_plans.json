@@ -26,31 +26,6 @@
       "max_training_days": 5
     },
     {
-      "id": "moderat",
-      "name": "Moderate (13 sets)",
-      "max_session_minutes": 60,
-      "max_warmup_minutes": 10,
-      "muscle_weights": {
-        "chest": 1.0,
-        "shoulders": 1.0,
-        "triceps": 1.0,
-        "biceps": 1.2,
-        "upper_back": 1.0,
-        "lats": 1.0,
-        "lower_back": 1.0,
-        "core": 1.2,
-        "obliques": 1.2,
-        "glutes": 1.0,
-        "hamstrings": 1.0,
-        "quads": 1.0
-      },
-      "max_muscle_groups_per_day": null,
-      "description": "13 instead of 16 sets per muscle group and week, max. 1 h incl. 10 min warm-up – for weeks when you feel worn out",
-      "min_training_days": 5,
-      "max_training_days": 5,
-      "weekly_target_sets": 13.0
-    },
-    {
       "id": "kurz",
       "name": "Short (45 min)",
       "max_session_minutes": 45,
