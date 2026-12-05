@@ -17,6 +17,10 @@ KINDS = ("warmup", "main")
 class Exercise:
     """One exercise as it is done in a session.
 
+    Sets, repetition range and reps in reserve (RIR) are fixed per exercise from the literature
+    (docs/EXERCISE_REVIEW.md); the weight is chosen by the athlete so that a set ends inside the
+    repetition range with the given reserve. The optimizer only decides on which days an exercise is done.
+
     Muscle load: every set counts fully for each primary muscle group and with
     ``Settings.secondary_weight`` (default 0.5) for each secondary group.
     Duration of one session slot: sets * set_duration_s + (sets - 1) * rest_s
@@ -28,11 +32,12 @@ class Exercise:
     primary: list[str]               # main muscle groups (keys of MUSCLE_GROUPS)
     secondary: list[str] = field(default_factory=list)
     sets: int = 3
-    reps: int | None = None          # repetitions per set (None for timed exercises)
-    reps_detail: str = ""            # free text if sets differ, e.g. "2×15, 2×10"
+    reps_min: int | None = None      # repetition range per set (None for timed exercises)
+    reps_max: int | None = None
+    rir: str = ""                    # reps in reserve at the end of a set, e.g. "1-2" (0 = to failure)
     each_side: bool = False          # reps are per side
     hold_s: int | None = None        # hold time per set for timed exercises (plank)
-    weight_kg: float | None = None   # weight per implement, None = bodyweight
+    weight_kg: float | None = None   # current working weight per implement, None = bodyweight
     weight_count: int = 1            # number of implements, e.g. 2 dumbbells
     equipment: str = "Bodyweight"
     set_duration_s: int = 45         # working time of one set
@@ -54,6 +59,8 @@ class Exercise:
             raise ValueError(f"{self.id}: kind must be one of {KINDS}")
         if self.sets < 1:
             raise ValueError(f"{self.id}: sets must be >= 1")
+        if self.reps_min and self.reps_max and self.reps_min > self.reps_max:
+            raise ValueError(f"{self.id}: reps_min > reps_max")
 
     # ------------------------------------------------------------------ derived values
 
@@ -80,16 +87,21 @@ class Exercise:
         return out
 
     def volume_text(self) -> str:
-        if self.reps_detail:
-            text = self.reps_detail
-        elif self.hold_s:
+        if self.hold_s:
             text = f"{self.sets} × {self.hold_s // 60}:{self.hold_s % 60:02d} min" if self.hold_s >= 60 \
                 else f"{self.sets} × {self.hold_s} s"
-        elif self.reps:
-            text = f"{self.sets} × {self.reps}"
+        elif self.reps_min and self.reps_max and self.reps_min != self.reps_max:
+            text = f"{self.sets} × {self.reps_min}–{self.reps_max}"
+        elif self.reps_max or self.reps_min:
+            text = f"{self.sets} × {self.reps_max or self.reps_min}"
         else:
             text = f"{self.sets} Sätze"
         return text + (" je Seite" if self.each_side else "")
+
+    def rir_text(self) -> str:
+        if not self.rir:
+            return "–"
+        return "bis Versagen" if self.rir.strip() == "0" else f"{self.rir.replace('-', '–')} Wdh."
 
     def weight_text(self) -> str:
         if self.weight_kg is None:

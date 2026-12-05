@@ -23,7 +23,8 @@ def days(planner):
 
 def test_exercise_list_is_valid():
     ex = load_exercises()
-    assert len(ex) >= 30
+    assert len(ex) >= 20
+    assert all(e.reps_min and e.reps_max and e.rir for e in ex if e.kind == "main")
     assert {e.kind for e in ex} == {"warmup", "main"}
 
 

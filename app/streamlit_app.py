@@ -28,6 +28,7 @@ import streamlit as st
 from gym_schedule.exercise import DEFAULT_EXERCISES, Exercise, load_exercises, save_exercises
 from gym_schedule.muscles import MUSCLE_GROUPS, display_name
 from gym_schedule.optimizer import PlanningError
+from gym_schedule.plan_config import PlanCatalog, PlanConfig, load_plan_catalog, save_plan_catalog
 from gym_schedule.planner import DayPlan, Planner, WeekPlan, monday
 from gym_schedule.settings import DEFAULT_SETTINGS, Settings, load_settings, save_settings
 
@@ -81,7 +82,18 @@ def _fmt_min(seconds: int) -> str:
 
 
 def _planner() -> Planner:
-    return Planner()
+    catalog = load_plan_catalog()
+    if st.session_state.get("plan_id") not in catalog.ids():
+        st.session_state.plan_id = catalog.default
+    return Planner(st.session_state.plan_id)
+
+
+def _plan_selector(planner: Planner, container=st) -> None:
+    """Select box for the training plan; the choice is kept in st.session_state.plan_id."""
+    catalog = planner.catalog
+    names = {p.id: p.name for p in catalog.plans}
+    container.selectbox("Trainingsplan", catalog.ids(), key="plan_id", format_func=names.get,
+                        label_visibility="collapsed", help=planner.plan.description or None)
 
 
 def _get_week(planner: Planner, week_start: date) -> WeekPlan | None:
@@ -102,9 +114,10 @@ def _day_rows(planner: Planner, day: DayPlan) -> pd.DataFrame:
         if e is None:
             continue
         rows.append({
-            "#": "Warm-up" if is_warm else str(n if day.warmup else n + 1),
-            "Übung": e.name,
+            "#": "–" if is_warm else str(n if day.warmup else n + 1),
+            "Übung": f"{e.name} (Aufwärmen)" if is_warm else e.name,
             "Sätze × Wdh.": e.volume_text(),
+            "Reserve": e.rir_text(),
             "Gewicht": e.weight_text(),
             "Pause": f"{e.rest_s} s" if e.sets > 1 else "–",
             "Dauer": _fmt_min(e.duration_s(0 if is_warm else tr)),
@@ -143,10 +156,11 @@ def today_page() -> None:
     day = week.days[d.weekday()]
     is_today = " · heute" if d == date.today() else ""
     _header("Trainingsplan" + is_today, _fmt_date(d),
-            f"max. {planner.settings.max_session_minutes} min pro Einheit · Aufwärmen ≤ "
-            f"{planner.settings.max_warmup_minutes} min · Plan optimiert für die Woche ab "
-            f"{monday(d):%d.%m.%Y}")
-    c1, c2, c3, _ = st.columns([1, 1, 1, 5])
+            f"{planner.plan.name} · max. {planner.settings.max_session_minutes} min pro Einheit · Aufwärmen "
+            f"{planner.settings.max_warmup_minutes} min · Gewicht so wählen, dass der Satz im Wdh.-Bereich "
+            f"mit der angegebenen Reserve endet")
+    c1, c2, c3, _, c4 = st.columns([1, 1, 1, 1.5, 3])
+    _plan_selector(planner, c4)
     c1.button("Vortag", icon=":material/chevron_left:", width="stretch", on_click=shift, args=(-1,))
     c2.button("Heute", width="stretch", on_click=shift, args=(None,))
     c3.button("Folgetag", icon=":material/chevron_right:", width="stretch", on_click=shift, args=(1,))
@@ -166,8 +180,7 @@ def today_page() -> None:
         m[1].metric("Übungen", len(exercises), help="ohne Aufwärmen")
         m[2].metric("Sätze", sum(e.sets for e in exercises))
         m[3].metric("Muskelgruppen", len(primary), help=", ".join(display_name(x) for x in primary))
-        st.dataframe(_day_rows(planner, day), hide_index=True, width="stretch",
-                     height=3 + 35 * (len(day.exercises) + 1 + bool(day.warmup)))
+        st.dataframe(_day_rows(planner, day), hide_index=True, width="stretch", height="content")
         notes = [(e.name, e.notes) for e in exercises if e.notes]
         if notes:
             with st.expander("Hinweise zu den Übungen"):
@@ -183,7 +196,9 @@ def today_page() -> None:
 
 def week_page() -> None:
     planner = _planner()
-    pick = st.date_input("Woche", value=date.today(), format="DD.MM.YYYY")
+    c1, c2 = st.columns([1, 1])
+    pick = c1.date_input("Woche", value=date.today(), format="DD.MM.YYYY", label_visibility="collapsed")
+    _plan_selector(planner, c2)
     ws = monday(pick)
     week = _get_week(planner, ws)
     if week is None:
@@ -191,8 +206,8 @@ def week_page() -> None:
     s = planner.settings
     n_train = sum(day.is_training for day in week.days)
     _header("Wochenplan", f"Woche vom {ws:%d.%m.} bis {ws + timedelta(days=6):%d.%m.%Y}",
-            f"{n_train} Trainingstage · {7 - n_train} Pausentage · Ziel {s.weekly_target_sets:g}–"
-            f"{s.weekly_max_sets:g} Sätze pro Muskelgruppe")
+            f"{planner.plan.name} · {n_train} Trainingstage · {7 - n_train} Pausentage · Ziel "
+            f"{s.weekly_target_sets:g} Sätze pro Muskelgruppe (× Gewichtung des Plans)")
 
     cols = st.columns(7, gap="small")
     for col, day in zip(cols, week.days):
@@ -212,15 +227,16 @@ def week_page() -> None:
     with left:
         st.subheader("Sätze pro Muskelgruppe")
         st.caption(f"Gewichtete Sätze der Woche: Hauptmuskel 1, Hilfsmuskel {s.secondary_weight:g}. "
-                   f"Linie = Ziel {s.weekly_target_sets:g}.")
-        vol = pd.DataFrame([{"Muskelgruppe": display_name(m), "Sätze": round(week.volume.get(m, 0.0), 1)}
-                            for m in s.balanced_groups])
+                   "Strich = Ziel des Plans (Ziel × Gewichtung).")
+        vol = pd.DataFrame([{"Muskelgruppe": display_name(m), "Sätze": round(week.volume.get(m, 0.0), 1),
+                             "Ziel": round(s.weekly_target_sets * planner.plan.weight(m), 1)}
+                            for m in s.balanced_groups if planner.plan.weight(m) > 0])
         bars = alt.Chart(vol).mark_bar(color=ACCENT, cornerRadiusEnd=4, size=14).encode(
             x=alt.X("Sätze:Q", title=None), y=alt.Y("Muskelgruppe:N", sort=None, title=None),
-            tooltip=["Muskelgruppe", "Sätze"])
-        rule = alt.Chart(pd.DataFrame({"x": [s.weekly_target_sets]})).mark_rule(
-            color=MUTED, strokeDash=[4, 3], strokeWidth=1.5).encode(x="x:Q")
-        st.altair_chart(bars + rule, width="stretch")
+            tooltip=["Muskelgruppe", "Sätze", "Ziel"])
+        ticks = alt.Chart(vol).mark_tick(color=MUTED, thickness=2, size=20).encode(
+            x="Ziel:Q", y=alt.Y("Muskelgruppe:N", sort=None), tooltip=["Muskelgruppe", "Sätze", "Ziel"])
+        st.altair_chart(bars + ticks, width="stretch")
     with right:
         st.subheader("Belastung Muskelgruppe × Tag")
         st.caption("Gewichtete Sätze je Tag – so sieht man die Erholungsabstände.")
@@ -268,8 +284,10 @@ def exercises_page() -> None:
             "name": st.column_config.TextColumn("Name", required=True),
             "primary": "Hauptmuskeln", "secondary": "Hilfsmuskeln",
             "sets": st.column_config.NumberColumn("Sätze", min_value=1, step=1),
-            "reps": st.column_config.NumberColumn("Wdh.", min_value=1, step=1),
-            "reps_detail": "Wdh. (Text)", "each_side": "je Seite",
+            "reps_min": st.column_config.NumberColumn("Wdh. min", min_value=1, step=1),
+            "reps_max": st.column_config.NumberColumn("Wdh. max", min_value=1, step=1),
+            "rir": st.column_config.TextColumn("Reserve (RIR)", help="Wdh. in Reserve am Satzende, z. B. 1-2; 0 = Versagen"),
+            "each_side": "je Seite",
             "hold_s": st.column_config.NumberColumn("Halten [s]", min_value=1, step=5),
             "weight_kg": st.column_config.NumberColumn("Gewicht [kg]", min_value=0.0, step=0.25, format="%.2f"),
             "weight_count": st.column_config.NumberColumn("Anzahl Gewichte", min_value=1, step=1),
@@ -287,10 +305,10 @@ def exercises_page() -> None:
                 rec = {k: (None if isinstance(v, float) and v != v else v) for k, v in rec.items()}
                 for c in LIST_COLS:
                     rec[c] = [s.strip() for s in (rec.get(c) or "").split(",") if s.strip()]
-                for c in ("sets", "reps", "hold_s", "weight_count", "set_duration_s", "rest_s"):
+                for c in ("sets", "reps_min", "reps_max", "hold_s", "weight_count", "set_duration_s", "rest_s"):
                     if rec.get(c) is not None:
                         rec[c] = int(rec[c])
-                rec["reps_detail"] = rec.get("reps_detail") or ""
+                rec["rir"] = str(rec.get("rir") or "")
                 rec["notes"] = rec.get("notes") or ""
                 rec["group"] = rec.get("group") or ""
                 rec["equipment"] = rec.get("equipment") or "Bodyweight"
@@ -308,6 +326,72 @@ def exercises_page() -> None:
             st.error(f"Nicht gespeichert: {exc}")
 
 
+# ------------------------------------------------------------------ page: training plans
+
+
+def plans_page() -> None:
+    catalog = load_plan_catalog()
+    _header("Stammdaten", "Trainingspläne",
+            "Jeder Plan hat eigene Werte für Dauer, Aufwärmen und Gewichtung der Muskelgruppen. "
+            "Auf den Seiten Heute und Woche wählst du den Plan aus.")
+    names = {p.id: p.name for p in catalog.plans}
+    c1, c2 = st.columns([2, 1])
+    pid = c1.selectbox("Plan bearbeiten", catalog.ids(), format_func=names.get,
+                       index=catalog.ids().index(catalog.default))
+    plan = catalog.get(pid)
+    with c2:
+        st.markdown(f'<div class="facts">Standardplan: <b>{names[catalog.default]}</b></div>',
+                    unsafe_allow_html=True)
+
+    with st.form(f"plan_{pid}"):
+        a, b, c = st.columns([2, 1, 1], gap="large")
+        name = a.text_input("Name", plan.name)
+        desc = a.text_input("Beschreibung", plan.description)
+        max_min = b.number_input("Max. Dauer einer Einheit [min]", 20, 240, plan.max_session_minutes, 5)
+        warm = b.number_input("Aufwärmen [min]", 0, 30, plan.max_warmup_minutes, 1,
+                              help="Längere Aufwärmübungen werden auf diese Länge gekürzt")
+        focus_on = c.toggle("Fokus: Muskelgruppen pro Tag begrenzen", plan.max_muscle_groups_per_day is not None)
+        focus = c.number_input("Max. Hauptmuskelgruppen pro Tag", 1, 12, plan.max_muscle_groups_per_day or 3)
+        make_default = c.toggle("Als Standardplan verwenden", pid == catalog.default)
+        st.markdown("**Gewichtung der Muskelgruppen** – 1 = normal, 1.2 = etwas mehr Volumen, 0 = nicht ausgleichen")
+        weights = pd.DataFrame([{"key": m, "Muskelgruppe": display_name(m), "Gewicht": plan.weight(m)}
+                                for m in load_settings().balanced_groups])
+        w_ed = st.data_editor(weights, hide_index=True, width="stretch", disabled=["key", "Muskelgruppe"],
+                              column_config={"key": None, "Gewicht": st.column_config.NumberColumn(
+                                  min_value=0.0, max_value=3.0, step=0.1, format="%.1f")})
+        if st.form_submit_button("Speichern", type="primary", icon=":material/save:"):
+            try:
+                new = PlanConfig(pid, name, int(max_min), int(warm),
+                                 {r["key"]: float(r["Gewicht"]) for r in w_ed.to_dict("records")},
+                                 int(focus) if focus_on else None, desc)
+                plans = [new if p.id == pid else p for p in catalog.plans]
+                save_plan_catalog(PlanCatalog(pid if make_default else catalog.default, plans))
+                Planner(pid).clear_future()
+                st.success("Gespeichert – der Plan wird ab dieser Woche neu berechnet.")
+            except ValueError as exc:
+                st.error(f"Nicht gespeichert: {exc}")
+
+    st.subheader("Neuer Plan")
+    with st.form("new_plan"):
+        a, b, c = st.columns([1, 2, 1])
+        new_id = a.text_input("ID", placeholder="z. B. oberkoerper")
+        new_name = b.text_input("Name", placeholder="z. B. Oberkörper-Schwerpunkt")
+        c.markdown("<br>", unsafe_allow_html=True)
+        if c.form_submit_button("Als Kopie anlegen", icon=":material/add:"):
+            try:
+                if new_id in catalog.ids():
+                    raise ValueError("ID existiert schon.")
+                copy = PlanConfig.from_dict({**plan.to_dict(), "id": new_id.strip(), "name": new_name or new_id})
+                save_plan_catalog(PlanCatalog(catalog.default, catalog.plans + [copy]))
+                st.success(f"Plan „{copy.name}“ als Kopie von „{plan.name}“ angelegt.")
+            except ValueError as exc:
+                st.error(f"Nicht angelegt: {exc}")
+    if len(catalog.plans) > 1 and pid != catalog.default:
+        if st.button(f"„{plan.name}“ löschen", icon=":material/delete:"):
+            save_plan_catalog(PlanCatalog(catalog.default, [p for p in catalog.plans if p.id != pid]))
+            st.rerun()
+
+
 # ------------------------------------------------------------------ page: settings
 
 
@@ -318,10 +402,13 @@ def settings_page() -> None:
     with st.form("settings"):
         c1, c2, c3 = st.columns(3, gap="large")
         with c1:
-            st.markdown("**Zeit**")
-            max_min = st.number_input("Max. Dauer einer Einheit [min]", 20, 240, s.max_session_minutes, 5)
-            warm = st.number_input("Max. Aufwärmen [min]", 0, 30, s.max_warmup_minutes, 1)
+            st.markdown("**Zeit und Abwechslung**")
+            st.caption("Dauer und Aufwärmen sind Teil der Trainingspläne.")
             trans = st.number_input("Wechselzeit zwischen Übungen [s]", 0, 300, s.transition_s, 15)
+            variety = st.slider("Abwechslung (Zufall)", 0.0, 5.0, float(s.variety), 0.5,
+                                help="0 = immer der rechnerisch beste Plan; höher = Tage und Wochen variieren mehr, "
+                                     "auf Kosten von etwas Ausgleich")
+            coverage = st.number_input("Jede Übung mind. einmal in … Wochen", 1, 4, s.coverage_weeks)
         with c2:
             st.markdown("**Trainings- und Pausentage**")
             min_d = st.number_input("Min. Trainingstage pro Woche", 1, 7, s.min_training_days)
@@ -336,6 +423,8 @@ def settings_page() -> None:
             sess = st.number_input("Max. Sätze pro Muskelgruppe und Einheit", 1.0, 30.0, float(s.session_max_sets), 1.0)
             sec = st.slider("Gewicht eines Hilfsmuskel-Satzes", 0.0, 1.0, float(s.secondary_weight), 0.05)
             per_week = st.number_input("Gleiche Übung max. pro Woche", 1, 7, s.max_per_week_per_group)
+            window = st.number_input("Ausgleich über … Wochen", 1, 8, s.balance_window_weeks,
+                                     help="1 = jede Woche für sich ausgeglichen")
         st.markdown("**Erholungszeit pro Muskelgruppe [h]**")
         rec = pd.DataFrame([{"key": k, "Muskelgruppe": display_name(k), "Stunden": v}
                             for k, v in s.recovery_hours.items()])
@@ -348,8 +437,8 @@ def settings_page() -> None:
                                help="Andere Zahl = andere, gleich gute Verteilung")
         if st.form_submit_button("Speichern", type="primary", icon=":material/save:"):
             new = Settings.from_dict({
-                **s.to_dict(), "max_session_minutes": int(max_min), "max_warmup_minutes": int(warm),
-                "transition_s": int(trans), "min_training_days": int(min(min_d, max_d)),
+                **s.to_dict(), "transition_s": int(trans), "variety": float(variety),
+                "coverage_weeks": int(coverage), "balance_window_weeks": int(window), "min_training_days": int(min(min_d, max_d)),
                 "max_training_days": int(max_d), "max_consecutive_days": int(cons),
                 "available_weekdays": sorted(avail), "weekly_target_sets": float(target),
                 "weekly_max_sets": float(max(upper, target)), "session_max_sets": float(sess),
@@ -382,6 +471,7 @@ def main() -> None:
             st.Page(week_page, title="Woche", icon=":material/calendar_view_week:", url_path="woche"),
         ],
         "Stammdaten": [
+            st.Page(plans_page, title="Trainingspläne", icon=":material/list_alt:", url_path="plaene"),
             st.Page(exercises_page, title="Übungen", icon=":material/fitness_center:", url_path="uebungen"),
         ],
         "App": [

@@ -20,7 +20,20 @@
 0–2 Wdh. vor dem Versagen. Wenn du mehr als ~25–30 Wiederholungen schaffst, ist die Übung zu leicht:
 Gewicht oder Schwierigkeit erhöhen statt Wiederholungen. Höchstens etwa 10 Sätze pro Muskel und Einheit.
 
-## Übung für Übung
+## Übernommen in `data/exercises.json`
+
+Wiederholungsbereich, Sätze (je 3, innerhalb der üblichen 2–4) und Reserve (RIR) sind pro Übung fest
+eingetragen und werden nicht optimiert. Das Gewicht stellst du selbst so ein, dass der Satz im Bereich mit
+der angegebenen Reserve endet. Die Varianten 2a/2b sind zusammengefasst, weil sie sich nur in Wdh. und
+Gewicht unterschieden. Pausen: 120 s bei Grundübungen, 90 s bei Isolationsübungen, 60 s beim Bauch.
+Die Satzdauer ist aus „max. Wdh. × ca. 3 s“ geschätzt und kann in der Tabelle angepasst werden.
+Bei Grundübungen ist die Reserve 1–2 Wdh. (Technik, Erholung), bei Isolationsübungen 0–1.
+
+Mehrere Sätze pro Übung sind besser als einer, über 4–6 Sätze bringt es kaum mehr
+([Krieger 2010](https://pubmed.ncbi.nlm.nih.gov/20300012/)); Muskelaufbau über ca. 6–30 Wdh. nahe am
+Versagen ([Schoenfeld et al. 2021](https://www.mdpi.com/2075-4663/9/2/32)).
+
+## Übung für Übung (Bewertung des alten Plans)
 
 | Übung | aktuell | Bewertung | Vorschlag |
 |---|---|---|---|

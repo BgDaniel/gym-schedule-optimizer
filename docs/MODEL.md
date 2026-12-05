@@ -18,6 +18,13 @@ Das Problem ist aber klein (≈ 30 Übungen × 7 Tage ≈ 200 Binärvariablen). 
 lineares Programm (MILP) löst es mit CBC/HiGHS in 1–2 s exakt. Damit ist garantiert, dass alle
 Nebenbedingungen erfüllt sind. Darum ist hier das MILP die richtige Wahl.
 
+## Was optimiert wird – und was nicht
+
+Sätze, Wiederholungsbereich und Reserve sind pro Übung fest (aus der Literatur, `data/exercises.json`).
+Optimiert wird nur, **welche Übung an welchem Tag** drankommt. Die Trainingspläne (`data/training_plans.json`)
+setzen die maximale Dauer, die Länge des Aufwärmens, die Gewichtung der Muskelgruppen und optional einen Fokus
+(max. Hauptmuskelgruppen pro Tag).
+
 ## Formulierung (eine Woche, Tage d = 0..6)
 
 Mengen und Daten
@@ -40,7 +47,9 @@ Nebenbedingungen
 1. Zeit: Σ_e τ_e x_{e,d} ≤ T − W  (jede Einheit beginnt mit genau einem Aufwärmprogramm; a und b wechseln sich ab)
 2. Kopplung: x_{e,d} ≤ t_d, t_d ≤ Σ_e x_{e,d}, t_d = 0 an nicht möglichen Wochentagen
 3. Trainingstage: D_min ≤ Σ_d t_d ≤ D_max; in jedem Fenster von C+1 Tagen (inkl. Ende der Vorwoche) Σ t ≤ C
-4. Varianten: Σ_{e∈g} x_{e,d} ≤ 1 pro Tag, Σ_{e∈g,d} x_{e,d} ≤ F pro Woche, und ≥ 1 (jede Übung einmal pro Woche)
+4. Varianten: Σ_{e∈g} x_{e,d} ≤ 1 pro Tag, Σ_{e∈g,d} x_{e,d} ≤ F pro Woche; ≥ 1, wenn die Übung in den letzten
+   (coverage_weeks − 1) Wochen nicht dran war (jede Übung mindestens einmal in coverage_weeks Wochen)
+5a. Fokus (optional): Σ_m y_{m,d} ≤ K
 5. Erholung: x_{e,d} ≤ y_{m,d} für m ∈ P(e); y_{m,d} + y_{m,d'} ≤ 1 für 0 < d' − d < k_m;
    war m in der Vorwoche an Tag h Hauptmuskel, ist y_{m,d} = 0 für d < h + k_m
 6. Volumen: V_m = Σ_{e,d} a_{e,m} x_{e,d}
@@ -48,15 +57,17 @@ Nebenbedingungen
 Zielfunktion (minimieren)
 
 ```
-10 · Σ_m max(0, V* − V_m)                    Unterschreitung des Wochenziels
+10 · Σ_m max(0, w_m V* − V_m)                Unterschreitung des Wochenziels
 + 2 · Σ_m max(0, V_m − V̄)                    Überschreitung der Wochen-Obergrenze
 + 3 · Σ_{m,d} max(0, Σ_e a_{e,m} x_{e,d} − s̄)  zu viele Sätze für einen Muskel in einer Einheit
-+ 8 · Σ_m | V_m / V* − mittel |               alle Muskelgruppen gleich stark
++ 25 · Σ_m | V_m / (w_m V*) − mittel |        Ungleichheit minimieren (w_m = Gewicht im Trainingsplan)
++ 3 · Σ_m max(0, 2 − Trainingstage von m)      jede Muskelgruppe mind. 2× pro Woche
 + 0.2 · Σ_d Minuten unter T/2 an Trainingstagen    keine Mini-Einheiten
-+ Σ_{e,d} (3 · [e lief letzte Woche am selben Wochentag] + 1 · ξ_{e,d}) x_{e,d}   Abwechslung
++ Σ_{e,d} (3 · [e lief letzte Woche am selben Wochentag] + v · ξ_{e,d}) x_{e,d}   Abwechslung
++ Σ_d (1 · [letzte Woche Training an Tag d] + v · ξ_d) t_d                     Trainingstage variieren
 ```
 
-ξ_{e,d} ∈ [0,1) ist eine Zufallszahl mit festem Startwert pro Woche. Unter gleich guten Plänen wählt sie
+ξ ∈ [0,1) sind Zufallszahlen, v ist die einstellbare Abwechslung (Standard 1.5). ξ mit festem Startwert pro Woche. Unter gleich guten Plänen wählt sie
 jede Woche einen anderen, und dieselbe Woche ergibt immer denselben Plan.
 
 ## Ablauf

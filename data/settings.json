@@ -18,7 +18,7 @@
   "weekly_max_sets": 20.0,
   "session_max_sets": 11.0,
   "secondary_weight": 0.5,
-  "coverage_weeks": 2,
+  "coverage_weeks": 1,
   "max_per_week_per_group": 2,
   "recovery_hours": {
     "chest": 48,

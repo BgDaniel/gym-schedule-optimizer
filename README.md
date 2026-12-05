@@ -16,9 +16,10 @@ Ohne Poetry: `pip install pandas "pulp<4" streamlit` und `streamlit run app/stre
 
 ## Seiten
 
-* **Heute:** Datum und Trainingsplan des Tages (Aufwärmen + Übungen in Reihenfolge, Sätze, Gewicht, Dauer),
+* **Heute:** Plan wählen, Datum und Training des Tages (Aufwärmen + Übungen in Reihenfolge, Sätze, Gewicht, Dauer),
   Vortag/Folgetag, Wochenübersicht.
 * **Woche:** sieben Tage, Sätze pro Muskelgruppe gegen das Ziel, Belastung Muskelgruppe × Tag.
+* **Trainingspläne:** Pläne bearbeiten, kopieren, Standardplan festlegen.
 * **Übungen:** die Liste `data/exercises.json` als bearbeitbare Tabelle (hinzufügen, ändern, deaktivieren).
 * **Einstellungen:** max. Dauer, Trainings-/Pausentage, Erholungszeiten, Volumenziele, Variation.
 
@@ -27,7 +28,8 @@ Ohne Poetry: `pip install pandas "pulp<4" streamlit` und `streamlit run app/stre
 | Datei | Inhalt |
 |---|---|
 | `gym_schedule/exercise.py` | Klasse `Exercise` (Name, Haupt-/Hilfsmuskeln, Sätze, Wdh., Gewicht, Satzdauer, Pause, Variantengruppe) |
-| `data/exercises.json` | die Übungen aus dem bisherigen Plan (Sessions 1, 2a, 2b, 3, 4 + Aufwärmen a/b) |
+| `data/exercises.json` | die Übungen aus dem bisherigen Plan mit Sätzen, Wdh.-Bereich und Reserve aus der Literatur |
+| `gym_schedule/plan_config.py`, `data/training_plans.json` | Trainingspläne: Dauer, Aufwärmen, Gewichtung der Muskelgruppen, Fokus |
 | `gym_schedule/muscles.py` | Muskelgruppen, Erholungszeiten mit Quellen |
 | `gym_schedule/settings.py`, `data/settings.json` | Einstellungen |
 | `gym_schedule/optimizer.py` | das MILP für eine Woche (PuLP, CBC/HiGHS) |
