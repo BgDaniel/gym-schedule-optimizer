@@ -575,6 +575,59 @@
       "notes": "For 6–12 reps per leg probably much heavier than 2 × 12.5 kg."
     },
     {
+      "id": "goblet_squat",
+      "name": "Goblet squat",
+      "primary": [
+        "quads",
+        "glutes"
+      ],
+      "secondary": [
+        "core"
+      ],
+      "sets": 3,
+      "reps_min": 10,
+      "reps_max": 20,
+      "rir": "0-1",
+      "each_side": false,
+      "hold_s": null,
+      "weight_kg": null,
+      "weight_count": 1,
+      "equipment": "1 × Dumbbell",
+      "set_duration_s": 65,
+      "rest_s": 120,
+      "group": "goblet_squat",
+      "kind": "main",
+      "enabled": true,
+      "notes": "Dumbbell held vertically at the chest, squat deep. Targets the quadriceps more than the landmine squat (Collins et al. 2021, PubMed 34341315). Use a heel elevation or a pause at the bottom when it gets too light."
+    },
+    {
+      "id": "db_romanian_deadlift",
+      "name": "Romanian deadlift (dumbbells)",
+      "primary": [
+        "hamstrings",
+        "lower_back"
+      ],
+      "secondary": [
+        "glutes",
+        "forearms"
+      ],
+      "sets": 3,
+      "reps_min": 8,
+      "reps_max": 15,
+      "rir": "1-2",
+      "each_side": false,
+      "hold_s": null,
+      "weight_kg": null,
+      "weight_count": 2,
+      "equipment": "2 × Dumbbells",
+      "set_duration_s": 50,
+      "rest_s": 120,
+      "group": "db_romanian_deadlift",
+      "kind": "main",
+      "enabled": true,
+      "notes": "Hip hinge, knees slightly bent, flat back. Erector spinae as active as in 45° back extensions (JSSM 2021); hamstrings most active (deadlift EMG review, PubMed 32107499). Single-leg version if the dumbbells get too light."
+    },
+    {
       "id": "ab_wheel_rollout",
       "name": "Ab wheel rollout",
       "primary": [
