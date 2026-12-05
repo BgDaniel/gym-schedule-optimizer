@@ -27,6 +27,23 @@ def test_exercise_list_is_valid():
     assert {e.kind for e in ex} == {"warmup", "main"}
 
 
+def test_warmup_shortened_to_plan_length():
+    plank = next(e for e in load_exercises() if e.id == "warmup_forearm_plank")
+    assert plank.fit_to(300).duration_s() <= 300
+    assert plank.fit_to(3600) is plank
+
+
+def test_plan_configs(tmp_path):
+    from gym_schedule.plan_config import load_plan_catalog
+    cat = load_plan_catalog()
+    assert cat.get(None).id == cat.default
+    std = cat.get("standard")
+    assert std.weight("biceps") > 1 and std.weight("chest") == 1
+    short = Planner("kurz", plans_dir=tmp_path, today=date(2026, 12, 5))
+    for day in short.week(short.settings.anchor).days:
+        assert day.duration_s <= short.plan.max_session_minutes * 60
+
+
 def test_unknown_muscle_rejected():
     with pytest.raises(ValueError):
         Exercise("x", "X", ["arms"])
@@ -61,15 +78,14 @@ def test_recovery_and_rest_days(planner, days):
         assert run <= s.max_consecutive_days
 
 
-def test_one_variant_per_day_and_all_groups_weekly(planner, days):
+def test_one_variant_per_day_and_coverage(planner, days):
     groups = {e.group for e in planner.exercises if e.kind == "main" and e.enabled}
-    for w in range(3):
-        week = days[7 * w:7 * w + 7]
-        seen = set()
-        for day in week:
-            g = [planner.exercise(x).group for x in day.exercises]
-            assert len(g) == len(set(g))
-            seen |= set(g)
+    n = 7 * planner.settings.coverage_weeks
+    for day in days:
+        g = [planner.exercise(x).group for x in day.exercises]
+        assert len(g) == len(set(g))
+    for start in range(0, len(days) - n + 1, 7):
+        seen = {planner.exercise(x).group for day in days[start:start + n] for x in day.exercises}
         assert seen == groups
 
 

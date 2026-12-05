@@ -26,9 +26,14 @@ class Settings:
     weekly_max_sets: float = 20.0            # above this the model is penalised
     session_max_sets: float = 11.0           # weighted sets per muscle group in one session (plateau ~11)
     secondary_weight: float = 0.5            # a set counts this much for a secondary muscle
+    coverage_weeks: int = 1                  # every exercise (group) at least once within this many weeks
     max_per_week_per_group: int = 2          # how often the same exercise (group) per week
     recovery_hours: dict[str, int] = field(default_factory=lambda: dict(DEFAULT_RECOVERY_HOURS))
     balanced_groups: list[str] = field(default_factory=lambda: list(BALANCED_GROUPS))
+    muscle_weights: dict[str, float] = field(default_factory=dict)  # set by the training plan; missing = 1
+    max_muscle_groups_per_day: int | None = None  # set by the training plan (focus), None = no limit
+    balance_window_weeks: int = 1            # balance per week (1) or rolling over n weeks
+    variety: float = 1.5                     # 0 = no randomness; higher = days/weeks vary more
     anchor_date: str = "2026-11-30"          # Monday of the first planned week
     seed: int = 7                            # changes the variation between equivalent plans
     solver_time_limit_s: int = 20

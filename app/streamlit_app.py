@@ -98,7 +98,7 @@ def _day_rows(planner: Planner, day: DayPlan) -> pd.DataFrame:
     rows = []
     items = ([(day.warmup, True)] if day.warmup else []) + [(i, False) for i in day.exercises]
     for n, (ex_id, is_warm) in enumerate(items):
-        e = planner.exercise(ex_id)
+        e = planner.warmup_exercise(day) if is_warm else planner.exercise(ex_id)
         if e is None:
             continue
         rows.append({

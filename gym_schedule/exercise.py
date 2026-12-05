@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from dataclasses import asdict, dataclass, field, fields
+from dataclasses import asdict, dataclass, field, fields, replace
 from pathlib import Path
 
 from gym_schedule.muscles import MUSCLE_GROUPS
@@ -60,6 +60,17 @@ class Exercise:
     def duration_s(self, transition_s: int = 0) -> int:
         """Time the exercise takes in a session, including rests and the transition."""
         return self.sets * self.set_duration_s + (self.sets - 1) * self.rest_s + transition_s
+
+    def fit_to(self, seconds: int) -> "Exercise":
+        """Copy shortened to at most ``seconds`` (fewer sets, or a shorter single set). Used for warm-ups."""
+        if self.duration_s() <= seconds:
+            return self
+        if self.sets > 1:
+            sets = max(1, (seconds + self.rest_s) // (self.set_duration_s + self.rest_s))
+            if sets > 1 or self.set_duration_s <= seconds:
+                return replace(self, sets=int(sets))
+        dur = max(1, int(seconds))
+        return replace(self, sets=1, set_duration_s=dur, hold_s=dur if self.hold_s else None, rest_s=0)
 
     def load(self, secondary_weight: float = 0.5) -> dict[str, float]:
         """Weighted sets per muscle group for one execution."""

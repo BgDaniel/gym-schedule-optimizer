@@ -1,0 +1,71 @@
+{
+  "default": "standard",
+  "plans": [
+    {
+      "id": "standard",
+      "name": "Standard",
+      "max_session_minutes": 75,
+      "max_warmup_minutes": 10,
+      "muscle_weights": {
+        "chest": 1.0,
+        "shoulders": 1.0,
+        "triceps": 1.0,
+        "biceps": 1.2,
+        "upper_back": 1.0,
+        "lats": 1.0,
+        "lower_back": 1.0,
+        "core": 1.2,
+        "obliques": 1.2,
+        "glutes": 1.0,
+        "hamstrings": 1.0,
+        "quads": 1.0
+      },
+      "max_muscle_groups_per_day": null,
+      "description": "Bizeps und Bauch leicht höher gewichtet (1.2), sonst alle gleich; 1 h 15 min inkl. 10 min Aufwärmen"
+    },
+    {
+      "id": "kurz",
+      "name": "Kurz (45 min)",
+      "max_session_minutes": 45,
+      "max_warmup_minutes": 5,
+      "muscle_weights": {
+        "chest": 1.0,
+        "shoulders": 1.0,
+        "triceps": 1.0,
+        "biceps": 1.0,
+        "upper_back": 1.0,
+        "lats": 1.0,
+        "lower_back": 1.0,
+        "core": 1.0,
+        "obliques": 1.0,
+        "glutes": 1.0,
+        "hamstrings": 1.0,
+        "quads": 1.0
+      },
+      "max_muscle_groups_per_day": null,
+      "description": "Für knappe Tage: 45 min inkl. 5 min Aufwärmen"
+    },
+    {
+      "id": "fokus",
+      "name": "Fokus (3 Muskelgruppen pro Tag)",
+      "max_session_minutes": 75,
+      "max_warmup_minutes": 10,
+      "muscle_weights": {
+        "chest": 1.0,
+        "shoulders": 1.0,
+        "triceps": 1.0,
+        "biceps": 1.0,
+        "upper_back": 1.0,
+        "lats": 1.0,
+        "lower_back": 1.0,
+        "core": 1.0,
+        "obliques": 1.0,
+        "glutes": 1.0,
+        "hamstrings": 1.0,
+        "quads": 1.0
+      },
+      "max_muscle_groups_per_day": 3,
+      "description": "Pro Tag höchstens 3 Hauptmuskelgruppen, diese dafür mit mehreren Übungen"
+    }
+  ]
+}
