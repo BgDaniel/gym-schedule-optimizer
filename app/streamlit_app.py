@@ -480,6 +480,11 @@ def plans_page() -> None:
         max_min = b.number_input("Max. session length [min]", 20, 240, plan.max_session_minutes, 5)
         warm = b.number_input("Warm-up [min]", 0, 30, plan.max_warmup_minutes, 1,
                               help="longer warm-ups are shortened to this length")
+        global_target = load_settings().weekly_target_sets
+        target = b.number_input("Sets per muscle group and week", 1.0, 40.0,
+                                float(plan.weekly_target_sets or global_target), 1.0,
+                                help=f"weekly target per muscle group (× muscle weight); global default "
+                                     f"{global_target:g}")
         focus_on = c.toggle("Focus: limit muscle groups per day", plan.max_muscle_groups_per_day is not None)
         focus = c.number_input("Max. primary muscle groups per day", 1, 12, plan.max_muscle_groups_per_day or 3)
         days = c.slider("Training days per week", 1, 7, (plan.min_training_days, plan.max_training_days),
@@ -495,7 +500,9 @@ def plans_page() -> None:
             try:
                 new = PlanConfig(pid, name, int(max_min), int(warm),
                                  {r["key"]: float(r["Weight"]) for r in w_ed.to_dict("records")},
-                                 int(focus) if focus_on else None, int(days[0]), int(days[1]), desc)
+                                 int(focus) if focus_on else None, int(days[0]), int(days[1]), desc,
+                                 None if float(target) == global_target and plan.weekly_target_sets is None
+                                 else float(target))
                 plans = [new if p.id == pid else p for p in catalog.plans]
                 save_plan_catalog(PlanCatalog(pid if make_default else catalog.default, plans))
                 Planner(pid).clear_future()

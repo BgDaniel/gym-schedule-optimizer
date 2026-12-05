@@ -10,6 +10,7 @@ Fields of a plan (more can be added: add a field here and apply it in ``PlanConf
                          0 = not balanced (only trained as a side effect); missing groups count 1
 * max_muscle_groups_per_day - optional focus: at most this many primary muscle groups per day
 * min_training_days / max_training_days - training days per week (the rest are rest days)
+* weekly_target_sets   - optional: weighted sets per muscle group and week (default: the global setting)
 """
 
 from __future__ import annotations
@@ -37,6 +38,7 @@ class PlanConfig:
     min_training_days: int = 5
     max_training_days: int = 5
     description: str = ""
+    weekly_target_sets: float | None = None
 
     def __post_init__(self) -> None:
         if not re.fullmatch(r"[a-z0-9_-]+", self.id):
@@ -47,6 +49,8 @@ class PlanConfig:
             raise ValueError("max_warmup_minutes must be between 0 and the session length")
         if not 1 <= self.min_training_days <= self.max_training_days <= 7:
             raise ValueError("training days: 1 <= min <= max <= 7")
+        if self.weekly_target_sets is not None and not 1 <= self.weekly_target_sets <= 40:
+            raise ValueError("weekly_target_sets must be between 1 and 40")
         if any(w < 0 for w in self.muscle_weights.values()):
             raise ValueError("muscle weights must be >= 0")
 
@@ -63,6 +67,8 @@ class PlanConfig:
             max_muscle_groups_per_day=self.max_muscle_groups_per_day,
             min_training_days=self.min_training_days,
             max_training_days=self.max_training_days,
+            weekly_target_sets=(settings.weekly_target_sets if self.weekly_target_sets is None
+                                else float(self.weekly_target_sets)),
         )
 
     def to_dict(self) -> dict:
