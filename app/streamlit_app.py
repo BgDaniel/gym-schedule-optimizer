@@ -7,9 +7,8 @@ Start from the repository root:
 
 Pages
 * Today: training plan of one day (default: today) - warm-up and exercises in order, duration, editable weights,
-  share of the session per muscle group, start button for the workout mode.
-* Workout: one exercise at a time with a stopwatch; Start / Done per exercise is written to the training log
-  (data/training_log.sqlite).
+  share of the session per muscle group, "Start training" button. The training window shows one exercise at a
+  time with Start / Stop and a stopwatch; Stop brings the next exercise. Times go to data/training_log.sqlite.
 * Week: the seven days of a week, weekly sets per muscle group against the target, muscle x day load.
 * Month: rolling 7-day volume per muscle group over a month (should be nearly flat at the target).
 * Training plans: plan configurations (session length, warm-up, muscle weights, training days, focus).
@@ -81,7 +80,7 @@ CSS = """
   .wk-note {color: #9aa4b2; font-size: 0.85rem; margin-top: 1rem;}
   .wk-next {color: #9aa4b2; font-size: 0.85rem; line-height: 1.6;}
   .wk-next b {color: #e6e9ef; font-weight: 500;}
-  .st-key-bigbtn button {min-height: 4.2rem; font-size: 1.35rem; font-weight: 600;}
+  [class*="st-key-bigbtn"] button {min-height: 4.2rem; font-size: 1.35rem; font-weight: 600;}
 </style>
 """
 
@@ -268,11 +267,10 @@ def today_page() -> None:
         log = TrainingLog()
         resume = log.open_workout(d) is not None
         with st.container(key="bigbtn"):
-            if st.button("Resume workout" if resume else "Start workout", type="primary", width="stretch",
+            if st.button("Resume training" if resume else "Start training", type="primary", width="stretch",
                          icon=":material/play_arrow:"):
-                st.session_state.workout_day = d
                 log.start_workout(d, planner.plan.id)
-                st.switch_page(PAGES["workout"])
+                st.session_state.training_open = d.isoformat()
         _day_table(planner, day)
         _session_focus(planner, day)
         notes = [(e.name, e.notes) for e in exercises if e.notes]
@@ -287,11 +285,11 @@ def today_page() -> None:
 
     st.subheader("This week")
     _week_strip(planner, week, d)
+    if st.session_state.get("training_open") == d.isoformat():
+        _training_dialog(d)
 
 
-# ------------------------------------------------------------------ page: workout (started from Today)
-
-PAGES: dict = {}
+# ------------------------------------------------------------------ training window (started from Today)
 
 
 def _workout_items(planner: Planner, day: DayPlan) -> list[tuple[Exercise, bool, int]]:
@@ -361,47 +359,34 @@ def _workout_summary(log: TrainingLog, wo: dict, compact: bool = False) -> None:
     plan = sum(r["planned_s"] or 0 for r in done)
     a, b = st.columns(2)
     a.metric("Exercise time", _fmt_clock(act),
-             help="sum of Start → Done of all exercises (sets incl. rests between sets)")
+             help="sum of Start → Stop of all exercises (sets incl. rests between sets)")
     b.metric("Planned for these", _fmt_clock(plan))
-    st.caption("Only the time from Start to Done of each exercise is counted – the time between exercises "
+    st.caption("Only the time from Start to Stop of each exercise is counted – the time between exercises "
                "(changing weights, setting up) is not tracked.")
     st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch")
 
 
-def workout_page() -> None:
+@st.dialog("Training", width="large", dismissible=False)
+def _training_dialog(d: date) -> None:
+    """Training window: one exercise at a time with Start / Stop; Stop brings the next exercise."""
     planner = _planner()
     log = TrainingLog()
-    d: date = st.session_state.get("workout_day", date.today())
-    week = _get_week(planner, monday(d))
-    if week is None:
-        return
-    day = week.days[d.weekday()]
+    day = planner.day(d)
     items = _workout_items(planner, day)
-    _header("Workout", _fmt_date(d), f"{planner.plan.name} · {len(items)} steps · planned "
-            f"{_fmt_min(day.duration_s)} · the clock only runs between Start and Done of an exercise")
-
-    def back() -> None:
-        st.session_state.day = d
-        st.switch_page(PAGES["today"])
-
-    if not items:
-        st.info("No training planned on this day.")
-        if st.button("Back to the plan", icon=":material/arrow_back:"):
-            back()
-        return
     wo = log.open_workout(d)
-    if wo is None:
+
+    def close() -> None:
+        st.session_state.pop("training_open", None)
+        st.rerun()
+
+    if wo is None:                                          # all exercises done or training ended
+        st.success("Training finished – well done!", icon=":material/check_circle:")
         finished = log.workouts_on(d)
         if finished:
-            st.success("Workout finished – well done!", icon=":material/check_circle:")
             _workout_summary(log, finished[-1])
-        with st.container(key="bigbtn"):
-            if st.button("Start workout" if not finished else "Start another workout", type="primary",
-                         width="stretch", icon=":material/play_arrow:"):
-                log.start_workout(d, planner.plan.id)
-                st.rerun()
-        if st.button("Back to the plan", icon=":material/arrow_back:"):
-            back()
+        with st.container(key="bigbtn_dialog"):
+            if st.button("Close", type="primary", width="stretch", icon=":material/close:"):
+                close()
         return
 
     entries = {r["position"]: r for r in log.entries(wo["id"])}
@@ -409,70 +394,67 @@ def workout_page() -> None:
                 if k not in entries or (entries[k]["finished_at"] is None and not entries[k]["skipped"])), None)
     if pos is None:
         log.finish_workout(wo["id"])
-        st.rerun()
+        st.rerun(scope="fragment")
     e, is_warm, planned = items[pos]
     row = entries.get(pos)
     running = bool(row and row["started_at"] and not row["finished_at"])
     n_main = sum(not w for _, w, _ in items)
     step = "Warm-up" if is_warm else f"Exercise {pos + (0 if items[0][1] else 1)} of {n_main}"
-    st.progress(pos / len(items), text=f"{pos} of {len(items)} done")
+    st.progress(pos / len(items), text=f"{_fmt_date(d)} · {pos} of {len(items)} done")
 
-    left, right = st.columns([2.2, 1], gap="large")
-    with left:
-        weight = e.weight_text() if e.weight_kg else e.equipment
-        cells = [("Sets × reps", e.volume_text()), ("Reps in reserve", e.rir_text() if e.rir else "–"),
-                 ("Weight / equipment", weight), ("Rest", f"{e.rest_s} s" if e.sets > 1 else "–"),
-                 ("Planned", _fmt_clock(planned) + " min")]
-        st.markdown(
-            f'<div class="workout-card"><div class="wk-step">{step}</div><div class="wk-name">{e.name}</div>'
-            '<div class="wk-grid">' + "".join(f"<div><span>{k}</span><b>{v}</b></div>" for k, v in cells)
-            + "</div>" + (f'<div class="wk-note">{e.notes}</div>' if e.notes else "") + "</div>",
-            unsafe_allow_html=True)
-        new_w = None
-        if not is_warm:
-            new_w = st.number_input("Weight used [kg]" + (" per implement" if e.weight_count > 1 else ""),
-                                    0.0, 500.0, e.weight_kg, 0.25, key=f"w_{wo['id']}_{pos}",
-                                    placeholder="bodyweight",
-                                    help="saved with the time; a new value also becomes the exercise's weight")
-        with st.container(key="bigbtn"):
-            if not running:
-                if st.button("Start", type="primary", width="stretch", icon=":material/play_arrow:"):
-                    log.start_exercise(wo["id"], pos, e.id, e.name, is_warmup=is_warm, sets=e.sets,
-                                       reps=e.volume_text(), weight_kg=e.weight_kg, weight_count=e.weight_count,
-                                       planned_s=planned)
-                    st.rerun()
-            else:
-                _timer(row["started_at"], planned)
-                if st.button("Done", type="primary", width="stretch", icon=":material/check:"):
-                    dur = log.finish_exercise(wo["id"], pos, new_w)
-                    if not is_warm and new_w is not None and new_w != e.weight_kg:
-                        items_ = load_exercises()
-                        for x in items_:
-                            if x.id == e.id:
-                                x.weight_kg = float(new_w)
-                        save_exercises(items_)
-                    st.toast(f"{e.name}: {_fmt_clock(dur)} min", icon=":material/timer:")
-                    st.rerun()
-        c1, c2 = st.columns(2)
-        if c1.button("Skip exercise", icon=":material/skip_next:", width="stretch"):
-            log.skip_exercise(wo["id"], pos, e.id, e.name, is_warmup=is_warm, planned_s=planned)
-            st.rerun()
-        if c2.button("End workout now", icon=":material/stop:", width="stretch"):
-            log.finish_workout(wo["id"])
-            st.rerun()
-    with right:
-        upcoming = items[pos + 1:]
-        st.markdown("**Up next**")
+    weight = e.weight_text() if e.weight_kg else e.equipment
+    cells = [("Sets × reps", e.volume_text()), ("Reps in reserve", e.rir_text() if e.rir else "–"),
+             ("Weight / equipment", weight), ("Rest", f"{e.rest_s} s" if e.sets > 1 else "–"),
+             ("Planned", _fmt_clock(planned) + " min")]
+    st.markdown(
+        f'<div class="workout-card"><div class="wk-step">{step}</div><div class="wk-name">{e.name}</div>'
+        '<div class="wk-grid">' + "".join(f"<div><span>{k}</span><b>{v}</b></div>" for k, v in cells)
+        + "</div>" + (f'<div class="wk-note">{e.notes}</div>' if e.notes else "") + "</div>",
+        unsafe_allow_html=True)
+    new_w = None
+    if not is_warm:
+        new_w = st.number_input("Weight used [kg]" + (" per implement" if e.weight_count > 1 else ""),
+                                0.0, 500.0, e.weight_kg, 0.25, key=f"w_{wo['id']}_{pos}", placeholder="bodyweight",
+                                help="saved with the time; a new value also becomes the exercise's weight")
+    with st.container(key="bigbtn_dialog"):
+        if not running:
+            if st.button("Start", type="primary", width="stretch", icon=":material/play_arrow:"):
+                log.start_exercise(wo["id"], pos, e.id, e.name, is_warmup=is_warm, sets=e.sets,
+                                   reps=e.volume_text(), weight_kg=e.weight_kg, weight_count=e.weight_count,
+                                   planned_s=planned)
+                st.rerun(scope="fragment")
+        else:
+            _timer(row["started_at"], planned)
+            if st.button("Stop", type="primary", width="stretch", icon=":material/stop:"):
+                dur = log.finish_exercise(wo["id"], pos, new_w)
+                if not is_warm and new_w is not None and new_w != e.weight_kg:
+                    items_ = load_exercises()
+                    for x in items_:
+                        if x.id == e.id:
+                            x.weight_kg = float(new_w)
+                    save_exercises(items_)
+                st.toast(f"{e.name}: {_fmt_clock(dur)} min", icon=":material/timer:")
+                st.rerun(scope="fragment")
+    c1, c2, c3 = st.columns(3)
+    if c1.button("Skip exercise", icon=":material/skip_next:", width="stretch"):
+        log.skip_exercise(wo["id"], pos, e.id, e.name, is_warmup=is_warm, planned_s=planned)
+        st.rerun(scope="fragment")
+    if c2.button("Pause – close window", icon=":material/pause:", width="stretch",
+                 help="continue later with 'Resume training'"):
+        close()
+    if c3.button("End training", icon=":material/flag:", width="stretch"):
+        log.finish_workout(wo["id"])
+        st.rerun(scope="fragment")
+    upcoming = items[pos + 1:]
+    with st.expander(f"Up next ({len(upcoming)})"):
         if upcoming:
             st.markdown('<div class="wk-next">' + "<br>".join(
                 f"<b>{x.name}</b> · {x.volume_text()} · {_fmt_clock(p)} min" for x, _, p in upcoming) + "</div>",
                 unsafe_allow_html=True)
         else:
             st.caption("This is the last exercise.")
-        st.markdown("**Done so far**")
-        _workout_summary(log, wo, compact=True)
-        if st.button("Back to the plan", icon=":material/arrow_back:"):
-            back()
+    st.caption("The clock only runs between Start and Stop of an exercise – the time between exercises is not "
+               "tracked.")
 
 
 # ------------------------------------------------------------------ page: week
@@ -969,13 +951,9 @@ def main() -> None:
     st.logo(str(Path(__file__).with_name("logo.svg")), size="large")
     with st.sidebar:
         st.caption("Daily training plan – optimised over the week (MILP)")
-    PAGES["today"] = st.Page(today_page, title="Today", icon=":material/today:", default=True)
-    PAGES["workout"] = st.Page(workout_page, title="Workout", icon=":material/timer:", url_path="workout",
-                               visibility="hidden")
     nav = st.navigation({
         "Training": [
-            PAGES["today"],
-            PAGES["workout"],
+            st.Page(today_page, title="Today", icon=":material/today:", default=True),
             st.Page(week_page, title="Week", icon=":material/calendar_view_week:", url_path="week"),
             st.Page(month_page, title="Month", icon=":material/show_chart:", url_path="month"),
         ],
