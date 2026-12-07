@@ -10,6 +10,7 @@ Pages
 * Week: the seven days of a week, weekly sets per muscle group against the target, muscle x day load.
 * Month: rolling 7-day volume per muscle group over a month (should be nearly flat at the target).
 * Training plans: plan configurations (session length, warm-up, muscle weights, training days, focus).
+* Muscle groups: exercises per muscle group, reachable weekly sets, add / edit exercises per group.
 * Exercises: the exercise list (data/exercises.json) as an editable table.
 * Settings: recovery times, volume targets, variety.
 """
@@ -187,6 +188,28 @@ def _week_strip(planner: Planner, week: WeekPlan, selected: date) -> None:
 # ------------------------------------------------------------------ page: today
 
 
+def _session_focus(planner: Planner, day: DayPlan) -> None:
+    """Share of the session's weighted sets per muscle group (warm-up not counted)."""
+    load = planner.day_load(day)
+    total = sum(load.values())
+    if not total:
+        return
+    df = pd.DataFrame([{"Muscle group": display_name(m), "Sets": round(v, 1), "Share": v / total}
+                       for m, v in sorted(load.items(), key=lambda kv: -kv[1])])
+    st.subheader("Where this session goes")
+    st.caption(f"Share of the weighted sets of the session (primary muscle 1, secondary "
+               f"{planner.settings.secondary_weight:g}); warm-up not counted.")
+    enc_y = alt.Y("Muscle group:N", sort=None, title=None)
+    bars = alt.Chart(df).mark_bar(color=ACCENT, cornerRadiusEnd=4, size=14).encode(
+        x=alt.X("Share:Q", title=None, axis=alt.Axis(format="%", tickCount=4)), y=enc_y,
+        tooltip=["Muscle group", alt.Tooltip("Sets:Q", title="Weighted sets"),
+                 alt.Tooltip("Share:Q", format=".0%")])
+    labels = alt.Chart(df).mark_text(align="left", dx=6, color="#e6e9ef", fontSize=12).encode(
+        x="Share:Q", y=enc_y, text=alt.Text("Share:Q", format=".0%"))
+    left, _ = st.columns([1.3, 1])
+    left.altair_chart((bars + labels).properties(height=28 * len(df) + 10), width="stretch")
+
+
 def today_page() -> None:
     planner = _planner()
     if "day" not in st.session_state:
@@ -227,6 +250,7 @@ def today_page() -> None:
         m[2].metric("Sets", sum(e.sets for e in exercises))
         m[3].metric("Muscle groups", len(primary), help=", ".join(display_name(x) for x in primary))
         _day_table(planner, day)
+        _session_focus(planner, day)
         notes = [(e.name, e.notes) for e in exercises if e.notes]
         if notes:
             with st.expander("Notes on the exercises"):
@@ -456,6 +480,135 @@ def exercises_page() -> None:
             st.error(f"Not saved: {exc}")
 
 
+# ------------------------------------------------------------------ page: muscle groups
+
+
+def _slug(text: str) -> str:
+    import re
+    return re.sub(r"[^a-z0-9]+", "_", text.lower()).strip("_") or "exercise"
+
+
+@st.dialog("Exercise", width="large")
+def _exercise_dialog(ex_id: str | None, muscle: str | None) -> None:
+    exercises = load_exercises()
+    by_id = {e.id: e for e in exercises}
+    ex = by_id.get(ex_id) if ex_id else None
+    keys = list(MUSCLE_GROUPS)
+    with st.form("exercise_form", border=False):
+        name = st.text_input("Name", ex.name if ex else "", placeholder="e.g. Nordic curls")
+        a, b = st.columns(2)
+        primary = a.multiselect("Primary muscles", keys, ex.primary if ex else ([muscle] if muscle else []),
+                                format_func=display_name)
+        secondary = b.multiselect("Secondary muscles", keys, ex.secondary if ex else [], format_func=display_name,
+                                  help="count half a set each")
+        c = st.columns(4)
+        sets = c[0].number_input("Sets", 1, 10, ex.sets if ex else 3)
+        rmin = c[1].number_input("Reps min", 1, 100, (ex.reps_min if ex and ex.reps_min else 8))
+        rmax = c[2].number_input("Reps max", 1, 100, (ex.reps_max if ex and ex.reps_max else 12))
+        rir = c[3].text_input("Reps in reserve", ex.rir if ex else "1-2", help="e.g. 1-2; 0 = to failure")
+        c = st.columns(4)
+        each = c[0].toggle("Reps per side", ex.each_side if ex else False)
+        weight = c[1].number_input("Weight [kg]", 0.0, 500.0, ex.weight_kg if ex else None, 0.25,
+                                   placeholder="bodyweight", help="per dumbbell or added weight; empty = bodyweight")
+        count = c[2].number_input("Number of weights", 1, 4, ex.weight_count if ex else 1)
+        rest = c[3].number_input("Rest between sets [s]", 0, 600, ex.rest_s if ex else 90, 15)
+        c = st.columns([2, 1, 1])
+        equipment = c[0].text_input("Equipment", ex.equipment if ex else "Bodyweight")
+        dur = c[1].number_input("Set duration [s]", 0, 900, ex.set_duration_s if ex else 0, 5,
+                                help="0 = estimate from the reps (3 s per rep, doubled per side)")
+        enabled = c[2].toggle("Active", ex.enabled if ex else True, help="inactive exercises are not planned")
+        notes = st.text_area("Notes", ex.notes if ex else "", height=80)
+        save = st.form_submit_button("Save", type="primary", icon=":material/save:")
+    if save:
+        try:
+            if not name.strip():
+                raise ValueError("a name is required")
+            if set(primary) & set(secondary):
+                raise ValueError("a muscle group cannot be primary and secondary at once")
+            set_dur = int(dur) or int(rmax) * 3 * (2 if each else 1) + 5
+            new_id = ex.id if ex else _slug(name)
+            if not ex:
+                base, k = new_id, 2
+                while new_id in by_id:
+                    new_id, k = f"{base}_{k}", k + 1
+            item = Exercise(new_id, name.strip(), list(primary), list(secondary), int(sets), int(rmin), int(rmax),
+                            rir.strip(), bool(each), ex.hold_s if ex else None,
+                            float(weight) if weight else None, int(count), equipment.strip() or "Bodyweight",
+                            set_dur, int(rest), ex.group if ex else new_id, ex.kind if ex else "main",
+                            bool(enabled), notes.strip())
+            items = [item if e.id == new_id else e for e in exercises] if ex else exercises + [item]
+            save_exercises(items)
+            Planner().clear_future()
+            st.session_state.muscles_msg = f"\"{item.name}\" saved – the plan is recalculated from this week on."
+            st.rerun()
+        except (ValueError, TypeError) as exc:
+            st.error(f"Not saved: {exc}")
+    if ex:
+        if st.button(f"Delete \"{ex.name}\"", icon=":material/delete:"):
+            save_exercises([e for e in exercises if e.id != ex.id])
+            Planner().clear_future()
+            st.session_state.muscles_msg = f"\"{ex.name}\" deleted."
+            st.rerun()
+
+
+def muscles_page() -> None:
+    planner = _planner()
+    s = planner.settings
+    _header("Master data", "Muscle groups",
+            "Which exercises train which muscle group – and whether that is enough for the weekly target. "
+            "Add or edit exercises per muscle group.")
+    if msg := st.session_state.pop("muscles_msg", None):
+        st.success(msg)
+    exercises = [e for e in planner.exercises if e.kind == "main"]
+    cap = capacity(planner.exercises, s)
+    order = s.balanced_groups + [m for m in MUSCLE_GROUPS if m not in s.balanced_groups]
+
+    rows = []
+    for m in order:
+        target = s.weekly_target_sets * planner.plan.weight(m) if m in s.balanced_groups else None
+        n_p = sum(e.enabled and m in e.primary for e in exercises)
+        n_s = sum(e.enabled and m in e.secondary for e in exercises)
+        status = "–" if target is None else ("✓ enough" if cap.get(m, 0.0) >= target else "⚠ below target")
+        rows.append({"Muscle group": display_name(m), "Primary": n_p, "Secondary": n_s,
+                     "Max. sets / week": round(cap.get(m, 0.0), 1), "Target": round(target, 1) if target else None,
+                     "Status": status})
+    st.subheader("Overview")
+    st.caption("Number of active exercises per muscle group. Max. sets / week = what the active exercises can "
+               f"deliver at most (each at most {s.max_per_week_per_group}× per week, secondary muscles count "
+               f"{s.secondary_weight:g}). Groups without a target are not balanced.")
+    st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch", height=35 * (len(rows) + 1) + 3,
+                 column_config={"Primary": st.column_config.ProgressColumn(
+                     "Primary exercises", format="%d", min_value=0, max_value=max(r["Primary"] for r in rows) or 1),
+                     "Secondary": st.column_config.NumberColumn("Secondary exercises")})
+
+    st.subheader("Exercises per muscle group")
+    tr = s.transition_s
+    for m in order:
+        prim = [e for e in exercises if m in e.primary]
+        sec = [e for e in exercises if m in e.secondary]
+        n_on = sum(e.enabled for e in prim)
+        with st.expander(f"{display_name(m)} · {n_on} primary · {sum(e.enabled for e in sec)} secondary"):
+            if prim or sec:
+                tab = pd.DataFrame([{
+                    "Exercise": e.name, "Role": "primary" if e in prim else "secondary",
+                    "Sets × reps": e.volume_text(), "Equipment": e.equipment,
+                    "Weight": e.weight_text() if e.weight_kg else "",
+                    "Time": _fmt_min(e.duration_s(tr)), "Active": e.enabled} for e in prim + sec])
+                st.dataframe(tab, hide_index=True, width="stretch",
+                             column_config={"Active": st.column_config.CheckboxColumn("Active")})
+            else:
+                st.caption("No exercise trains this muscle group yet.")
+            c1, c2, c3 = st.columns([1.2, 2, 1])
+            if c1.button("Add exercise", key=f"add_{m}", icon=":material/add:", type="primary"):
+                _exercise_dialog(None, m)
+            if prim or sec:
+                names = {e.id: e.name for e in prim + sec}
+                pick = c2.selectbox("Exercise to edit", list(names), format_func=names.get, key=f"pick_{m}",
+                                    label_visibility="collapsed")
+                if c3.button("Edit", key=f"edit_{m}", icon=":material/edit:", width="stretch"):
+                    _exercise_dialog(pick, m)
+
+
 # ------------------------------------------------------------------ page: training plans
 
 
@@ -610,6 +763,7 @@ def main() -> None:
         ],
         "Master data": [
             st.Page(plans_page, title="Training plans", icon=":material/list_alt:", url_path="plans"),
+            st.Page(muscles_page, title="Muscle groups", icon=":material/accessibility_new:", url_path="muscles"),
             st.Page(exercises_page, title="Exercises", icon=":material/fitness_center:", url_path="exercises"),
         ],
         "App": [
