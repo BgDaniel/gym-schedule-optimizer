@@ -219,3 +219,4 @@ __marimo__/
 
 # generated weekly plans (local state of the app)
 data/plans/
+data/training_log.sqlite

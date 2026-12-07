@@ -6,7 +6,10 @@ Start from the repository root:
     poetry run streamlit run app/streamlit_app.py
 
 Pages
-* Today: training plan of one day (default: today) - warm-up and exercises in order, duration, editable weights.
+* Today: training plan of one day (default: today) - warm-up and exercises in order, duration, editable weights,
+  share of the session per muscle group, start button for the workout mode.
+* Workout: one exercise at a time with a stopwatch; Start / Done per exercise is written to the training log
+  (data/training_log.sqlite).
 * Week: the seven days of a week, weekly sets per muscle group against the target, muscle x day load.
 * Month: rolling 7-day volume per muscle group over a month (should be nearly flat at the target).
 * Training plans: plan configurations (session length, warm-up, muscle weights, training days, focus).
@@ -17,7 +20,7 @@ Pages
 
 from __future__ import annotations
 
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 import sys
@@ -27,6 +30,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))  # run without i
 import altair as alt
 import pandas as pd
 import streamlit as st
+import streamlit.components.v1 as components
 
 from gym_schedule.exercise import DEFAULT_EXERCISES, Exercise, load_exercises, save_exercises
 from gym_schedule.muscles import MUSCLE_GROUPS, display_name
@@ -34,6 +38,7 @@ from gym_schedule.optimizer import PlanningError, capacity
 from gym_schedule.plan_config import PlanCatalog, PlanConfig, load_plan_catalog, save_plan_catalog
 from gym_schedule.planner import DayPlan, Planner, WeekPlan, monday
 from gym_schedule.settings import DEFAULT_SETTINGS, Settings, load_settings, save_settings
+from gym_schedule.training_log import TrainingLog
 
 WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
 WD_SHORT = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
@@ -66,6 +71,17 @@ CSS = """
   .ex-list li::marker {color: #9b6dff;}
   div[data-testid="stMetricValue"] {color: #e6e9ef;}
   div[data-testid="stMetric"]:first-child {border-left: 3px solid #9b6dff;}
+  .workout-card {background: #141c2b; border: 1px solid #2a3346; border-left: 4px solid #9b6dff;
+                 border-radius: 12px; padding: 1.4rem 1.6rem; margin: 0.4rem 0 1rem 0;}
+  .wk-step {color: #b79cff; font-size: 0.8rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;}
+  .wk-name {color: #e6e9ef; font-size: 2.1rem; font-weight: 700; line-height: 1.2; margin: 0.3rem 0 1rem 0;}
+  .wk-grid {display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 0.8rem 1.2rem;}
+  .wk-grid span {display: block; color: #9aa4b2; font-size: 0.78rem;}
+  .wk-grid b {color: #e6e9ef; font-size: 1.35rem; font-weight: 600;}
+  .wk-note {color: #9aa4b2; font-size: 0.85rem; margin-top: 1rem;}
+  .wk-next {color: #9aa4b2; font-size: 0.85rem; line-height: 1.6;}
+  .wk-next b {color: #e6e9ef; font-weight: 500;}
+  .st-key-bigbtn button {min-height: 4.2rem; font-size: 1.35rem; font-weight: 600;}
 </style>
 """
 
@@ -249,6 +265,14 @@ def today_page() -> None:
         m[1].metric("Exercises", len(exercises), help="without warm-up")
         m[2].metric("Sets", sum(e.sets for e in exercises))
         m[3].metric("Muscle groups", len(primary), help=", ".join(display_name(x) for x in primary))
+        log = TrainingLog()
+        resume = log.open_workout(d) is not None
+        with st.container(key="bigbtn"):
+            if st.button("Resume workout" if resume else "Start workout", type="primary", width="stretch",
+                         icon=":material/play_arrow:"):
+                st.session_state.workout_day = d
+                log.start_workout(d, planner.plan.id)
+                st.switch_page(PAGES["workout"])
         _day_table(planner, day)
         _session_focus(planner, day)
         notes = [(e.name, e.notes) for e in exercises if e.notes]
@@ -257,8 +281,199 @@ def today_page() -> None:
                 for name, note in notes:
                     st.markdown(f"**{name}** – {note}")
 
+    for wo in TrainingLog().workouts_on(d):
+        st.subheader("Logged workout" + ("" if wo["finished_at"] else " (in progress)"))
+        _workout_summary(TrainingLog(), wo)
+
     st.subheader("This week")
     _week_strip(planner, week, d)
+
+
+# ------------------------------------------------------------------ page: workout (started from Today)
+
+PAGES: dict = {}
+
+
+def _workout_items(planner: Planner, day: DayPlan) -> list[tuple[Exercise, bool, int]]:
+    """(exercise, is warm-up, planned seconds incl. rests) in the order of the day."""
+    items = []
+    if day.warmup and (w := planner.warmup_exercise(day)):
+        items.append((w, True, w.duration_s()))
+    for i in day.exercises:
+        if e := planner.exercise(i):
+            items.append((e, False, e.duration_s()))
+    return items
+
+
+def _fmt_clock(seconds: int | None) -> str:
+    if seconds is None:
+        return "–"
+    sign = "-" if seconds < 0 else ""
+    seconds = abs(int(seconds))
+    return f"{sign}{seconds // 60}:{seconds % 60:02d}"
+
+
+def _timer(started_at: str, planned_s: int) -> None:
+    """Live stopwatch in the browser (no reruns needed)."""
+    start_ms = int(datetime.fromisoformat(started_at).timestamp() * 1000)
+    components.html(f"""
+<div style="font-family:Inter,system-ui,sans-serif;text-align:center;color:#e6e9ef">
+  <div id="clock" style="font-size:72px;font-weight:700;color:#b79cff;font-variant-numeric:tabular-nums;
+       line-height:1.1">0:00</div>
+  <div id="sub" style="font-size:15px;color:#9aa4b2;margin-top:4px"></div>
+  <div style="height:8px;background:#1c2536;border-radius:4px;margin:12px auto 0;max-width:560px">
+    <div id="bar" style="height:8px;width:0;background:#9b6dff;border-radius:4px"></div></div>
+</div>
+<script>
+const s = {start_ms}, p = {int(planned_s)};
+const f = x => {{ x = Math.max(0, Math.floor(x)); return Math.floor(x / 60) + ":" + String(x % 60).padStart(2, "0"); }};
+function tick() {{
+  const e = (Date.now() - s) / 1000;
+  document.getElementById("clock").textContent = f(e);
+  document.getElementById("bar").style.width = Math.min(100, 100 * e / p) + "%";
+  document.getElementById("sub").textContent = "planned " + f(p) + " · " + (e > p ? f(e - p) + " over" : f(p - e) + " left");
+}}
+tick(); setInterval(tick, 500);
+</script>""", height=150)
+
+
+def _workout_summary(log: TrainingLog, wo: dict, compact: bool = False) -> None:
+    rows = []
+    for r in log.entries(wo["id"]):
+        w = r["weight_kg"]
+        rows.append({
+            "Exercise": r["exercise_name"] + (" (warm-up)" if r["is_warmup"] else ""),
+            "Planned": _fmt_clock(r["planned_s"]),
+            "Actual": "skipped" if r["skipped"] else (_fmt_clock(r["duration_s"]) if r["finished_at"] else "running"),
+            "Difference": (_fmt_clock(r["duration_s"] - r["planned_s"]) if r["duration_s"] is not None
+                           and r["planned_s"] else ""),
+            "Weight [kg]": (f"{r['weight_count']} × {w:g}" if w and (r["weight_count"] or 1) > 1
+                            else (f"{w:g}" if w else "")),
+        })
+    if not rows:
+        st.caption("No exercise logged yet.")
+        return
+    if compact:
+        st.dataframe(pd.DataFrame(rows)[["Exercise", "Planned", "Actual"]], hide_index=True, width="stretch")
+        return
+    done = [r for r in log.entries(wo["id"]) if r["duration_s"] is not None]
+    act = sum(r["duration_s"] for r in done)
+    plan = sum(r["planned_s"] or 0 for r in done)
+    a, b, c = st.columns(3)
+    a.metric("Exercise time", _fmt_clock(act), help="sum of Start → Done of all exercises (sets incl. rests)")
+    b.metric("Planned for these", _fmt_clock(plan))
+    if wo["finished_at"]:
+        total = int((datetime.fromisoformat(wo["finished_at"]) - datetime.fromisoformat(wo["started_at"]))
+                    .total_seconds())
+        c.metric("Whole workout", _fmt_clock(total), help="from starting the workout to its end, incl. changing")
+    st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch")
+
+
+def workout_page() -> None:
+    planner = _planner()
+    log = TrainingLog()
+    d: date = st.session_state.get("workout_day", date.today())
+    week = _get_week(planner, monday(d))
+    if week is None:
+        return
+    day = week.days[d.weekday()]
+    items = _workout_items(planner, day)
+    _header("Workout", _fmt_date(d), f"{planner.plan.name} · {len(items)} steps · planned "
+            f"{_fmt_min(day.duration_s)} incl. changing between exercises")
+
+    def back() -> None:
+        st.session_state.day = d
+        st.switch_page(PAGES["today"])
+
+    if not items:
+        st.info("No training planned on this day.")
+        if st.button("Back to the plan", icon=":material/arrow_back:"):
+            back()
+        return
+    wo = log.open_workout(d)
+    if wo is None:
+        finished = log.workouts_on(d)
+        if finished:
+            st.success("Workout finished – well done!", icon=":material/check_circle:")
+            _workout_summary(log, finished[-1])
+        with st.container(key="bigbtn"):
+            if st.button("Start workout" if not finished else "Start another workout", type="primary",
+                         width="stretch", icon=":material/play_arrow:"):
+                log.start_workout(d, planner.plan.id)
+                st.rerun()
+        if st.button("Back to the plan", icon=":material/arrow_back:"):
+            back()
+        return
+
+    entries = {r["position"]: r for r in log.entries(wo["id"])}
+    pos = next((k for k in range(len(items))
+                if k not in entries or (entries[k]["finished_at"] is None and not entries[k]["skipped"])), None)
+    if pos is None:
+        log.finish_workout(wo["id"])
+        st.rerun()
+    e, is_warm, planned = items[pos]
+    row = entries.get(pos)
+    running = bool(row and row["started_at"] and not row["finished_at"])
+    n_main = sum(not w for _, w, _ in items)
+    step = "Warm-up" if is_warm else f"Exercise {pos + (0 if items[0][1] else 1)} of {n_main}"
+    st.progress(pos / len(items), text=f"{pos} of {len(items)} done")
+
+    left, right = st.columns([2.2, 1], gap="large")
+    with left:
+        weight = e.weight_text() if e.weight_kg else e.equipment
+        cells = [("Sets × reps", e.volume_text()), ("Reps in reserve", e.rir_text() if e.rir else "–"),
+                 ("Weight / equipment", weight), ("Rest", f"{e.rest_s} s" if e.sets > 1 else "–"),
+                 ("Planned", _fmt_clock(planned) + " min")]
+        st.markdown(
+            f'<div class="workout-card"><div class="wk-step">{step}</div><div class="wk-name">{e.name}</div>'
+            '<div class="wk-grid">' + "".join(f"<div><span>{k}</span><b>{v}</b></div>" for k, v in cells)
+            + "</div>" + (f'<div class="wk-note">{e.notes}</div>' if e.notes else "") + "</div>",
+            unsafe_allow_html=True)
+        new_w = None
+        if not is_warm:
+            new_w = st.number_input("Weight used [kg]" + (" per implement" if e.weight_count > 1 else ""),
+                                    0.0, 500.0, e.weight_kg, 0.25, key=f"w_{wo['id']}_{pos}",
+                                    placeholder="bodyweight",
+                                    help="saved with the time; a new value also becomes the exercise's weight")
+        with st.container(key="bigbtn"):
+            if not running:
+                if st.button("Start", type="primary", width="stretch", icon=":material/play_arrow:"):
+                    log.start_exercise(wo["id"], pos, e.id, e.name, is_warmup=is_warm, sets=e.sets,
+                                       reps=e.volume_text(), weight_kg=e.weight_kg, weight_count=e.weight_count,
+                                       planned_s=planned)
+                    st.rerun()
+            else:
+                _timer(row["started_at"], planned)
+                if st.button("Done", type="primary", width="stretch", icon=":material/check:"):
+                    dur = log.finish_exercise(wo["id"], pos, new_w)
+                    if not is_warm and new_w is not None and new_w != e.weight_kg:
+                        items_ = load_exercises()
+                        for x in items_:
+                            if x.id == e.id:
+                                x.weight_kg = float(new_w)
+                        save_exercises(items_)
+                    st.toast(f"{e.name}: {_fmt_clock(dur)} min", icon=":material/timer:")
+                    st.rerun()
+        c1, c2 = st.columns(2)
+        if c1.button("Skip exercise", icon=":material/skip_next:", width="stretch"):
+            log.skip_exercise(wo["id"], pos, e.id, e.name, is_warmup=is_warm, planned_s=planned)
+            st.rerun()
+        if c2.button("End workout now", icon=":material/stop:", width="stretch"):
+            log.finish_workout(wo["id"])
+            st.rerun()
+    with right:
+        upcoming = items[pos + 1:]
+        st.markdown("**Up next**")
+        if upcoming:
+            st.markdown('<div class="wk-next">' + "<br>".join(
+                f"<b>{x.name}</b> · {x.volume_text()} · {_fmt_clock(p)} min" for x, _, p in upcoming) + "</div>",
+                unsafe_allow_html=True)
+        else:
+            st.caption("This is the last exercise.")
+        st.markdown("**Done so far**")
+        _workout_summary(log, wo, compact=True)
+        if st.button("Back to the plan", icon=":material/arrow_back:"):
+            back()
 
 
 # ------------------------------------------------------------------ page: week
@@ -755,9 +970,13 @@ def main() -> None:
     st.logo(str(Path(__file__).with_name("logo.svg")), size="large")
     with st.sidebar:
         st.caption("Daily training plan – optimised over the week (MILP)")
+    PAGES["today"] = st.Page(today_page, title="Today", icon=":material/today:", default=True)
+    PAGES["workout"] = st.Page(workout_page, title="Workout", icon=":material/timer:", url_path="workout",
+                               visibility="hidden")
     nav = st.navigation({
         "Training": [
-            st.Page(today_page, title="Today", icon=":material/today:", default=True),
+            PAGES["today"],
+            PAGES["workout"],
             st.Page(week_page, title="Week", icon=":material/calendar_view_week:", url_path="week"),
             st.Page(month_page, title="Month", icon=":material/show_chart:", url_path="month"),
         ],
