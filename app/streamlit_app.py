@@ -359,13 +359,12 @@ def _workout_summary(log: TrainingLog, wo: dict, compact: bool = False) -> None:
     done = [r for r in log.entries(wo["id"]) if r["duration_s"] is not None]
     act = sum(r["duration_s"] for r in done)
     plan = sum(r["planned_s"] or 0 for r in done)
-    a, b, c = st.columns(3)
-    a.metric("Exercise time", _fmt_clock(act), help="sum of Start → Done of all exercises (sets incl. rests)")
+    a, b = st.columns(2)
+    a.metric("Exercise time", _fmt_clock(act),
+             help="sum of Start → Done of all exercises (sets incl. rests between sets)")
     b.metric("Planned for these", _fmt_clock(plan))
-    if wo["finished_at"]:
-        total = int((datetime.fromisoformat(wo["finished_at"]) - datetime.fromisoformat(wo["started_at"]))
-                    .total_seconds())
-        c.metric("Whole workout", _fmt_clock(total), help="from starting the workout to its end, incl. changing")
+    st.caption("Only the time from Start to Done of each exercise is counted – the time between exercises "
+               "(changing weights, setting up) is not tracked.")
     st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch")
 
 
@@ -379,7 +378,7 @@ def workout_page() -> None:
     day = week.days[d.weekday()]
     items = _workout_items(planner, day)
     _header("Workout", _fmt_date(d), f"{planner.plan.name} · {len(items)} steps · planned "
-            f"{_fmt_min(day.duration_s)} incl. changing between exercises")
+            f"{_fmt_min(day.duration_s)} · the clock only runs between Start and Done of an exercise")
 
     def back() -> None:
         st.session_state.day = d

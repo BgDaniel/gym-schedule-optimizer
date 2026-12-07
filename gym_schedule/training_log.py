@@ -1,4 +1,4 @@
-"""Training log: how long each exercise of a workout really took, stored in SQLite (data/training_log.sqlite).
+"""Training log: how long each exercise of a workout really took (time between exercises is not counted), stored in SQLite (data/training_log.sqlite).
 
 One row per exercise and workout: the time from "Start" to "Done" covers all sets of the exercise
 including the rests between them. The workout itself is a row in ``workouts``; its exercises are in
