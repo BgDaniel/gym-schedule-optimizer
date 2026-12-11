@@ -865,12 +865,12 @@ def plans_page() -> None:
         days = c.slider("Training days per week", 1, 7, (plan.min_training_days, plan.max_training_days),
                         help="the other days are rest days")
         make_default = c.toggle("Use as default plan", pid == catalog.default)
-        st.markdown("**Muscle group weights** – 1 = normal, 1.2 = a bit more volume, 0 = not balanced")
+        st.markdown("**Muscle group weights** – 1 = normal, 1.15 = a bit more volume, 0 = not balanced")
         weights = pd.DataFrame([{"key": m, "Muscle group": display_name(m), "Weight": plan.weight(m)}
                                 for m in load_settings().balanced_groups])
         w_ed = st.data_editor(weights, hide_index=True, width="stretch", disabled=["key", "Muscle group"],
                               column_config={"key": None, "Weight": st.column_config.NumberColumn(
-                                  min_value=0.0, max_value=3.0, step=0.1, format="%.1f")})
+                                  min_value=0.0, max_value=3.0, step=0.05, format="%.2f")})
         if st.form_submit_button("Save", type="primary", icon=":material/save:"):
             try:
                 new = PlanConfig(pid, name, int(max_min), int(warm),
