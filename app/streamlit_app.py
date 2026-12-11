@@ -22,6 +22,7 @@ from __future__ import annotations
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
+import shutil
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))  # run without installing the package
@@ -35,7 +36,7 @@ from gym_schedule.exercise import DEFAULT_EXERCISES, Exercise, load_exercises, s
 from gym_schedule.muscles import MUSCLE_GROUPS, display_name
 from gym_schedule.optimizer import PlanningError, capacity
 from gym_schedule.plan_config import PlanCatalog, PlanConfig, load_plan_catalog, save_plan_catalog
-from gym_schedule.planner import DayPlan, Planner, WeekPlan, monday
+from gym_schedule.planner import DEFAULT_PLANS, DayPlan, Planner, WeekPlan, monday
 from gym_schedule.settings import DEFAULT_SETTINGS, Settings, load_settings, save_settings
 from gym_schedule.training_log import TrainingLog
 
@@ -785,22 +786,32 @@ def muscles_page() -> None:
     cap = capacity(planner.exercises, s)
     order = s.balanced_groups + [m for m in MUSCLE_GROUPS if m not in s.balanced_groups]
 
+    week = _get_week(planner, monday(date.today()))
+    planned = week.volume if week else {}
     rows = []
     for m in order:
         target = s.weekly_target_sets * planner.plan.weight(m) if m in s.balanced_groups else None
         n_p = sum(e.enabled and m in e.primary for e in exercises)
         n_s = sum(e.enabled and m in e.secondary for e in exercises)
-        status = "–" if target is None else ("✓ enough" if cap.get(m, 0.0) >= target else "⚠ below target")
-        rows.append({"Muscle group": display_name(m), "Primary": n_p, "Secondary": n_s,
-                     "Max. sets / week": round(cap.get(m, 0.0), 1), "Target": round(target, 1) if target else None,
-                     "Status": status})
+        status = "–" if target is None else ("✓ reachable" if cap.get(m, 0.0) >= target else "⚠ too few exercises")
+        rows.append({"Muscle group": display_name(m), "Target": round(target, 1) if target else None,
+                     "Planned": round(planned.get(m, 0.0), 1), "Possible": round(cap.get(m, 0.0), 1),
+                     "Status": status, "Primary": n_p, "Secondary": n_s})
     st.subheader("Overview")
-    st.caption("Number of active exercises per muscle group. Max. sets / week = what the active exercises can "
-               f"deliver at most (each at most {s.max_per_week_per_group}× per week, secondary muscles count "
-               f"{s.secondary_weight:g}). Groups without a target are not balanced.")
+    st.caption(
+        f"All numbers are weighted sets per week (primary muscle 1 set, secondary {s.secondary_weight:g}). "
+        f"**Target** = {s.weekly_target_sets:g} sets × the plan's muscle weight. **Planned** = what this week's "
+        "plan actually contains. **Possible** = theoretical upper limit if every active exercise were done "
+        f"{s.max_per_week_per_group}× per week – only shows whether the target can be reached at all, it is "
+        "not planned like that. Groups without a target are not balanced.")
     st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch", height=35 * (len(rows) + 1) + 3,
-                 column_config={"Primary": st.column_config.ProgressColumn(
-                     "Primary exercises", format="%d", min_value=0, max_value=max(r["Primary"] for r in rows) or 1),
+                 column_config={
+                     "Target": st.column_config.NumberColumn("Target / week", format="%.1f"),
+                     "Planned": st.column_config.NumberColumn("Planned this week", format="%.1f"),
+                     "Possible": st.column_config.NumberColumn("Possible (max.)", format="%.1f"),
+                     "Primary": st.column_config.ProgressColumn(
+                         "Primary exercises", format="%d", min_value=0,
+                         max_value=max(r["Primary"] for r in rows) or 1),
                      "Secondary": st.column_config.NumberColumn("Secondary exercises")})
 
     st.subheader("Exercises per muscle group")
@@ -840,13 +851,29 @@ def plans_page() -> None:
             "Each plan has its own session length, warm-up, muscle weights and training days. "
             "Select the plan on the Today and Week pages.")
     names = {p.id: p.name for p in catalog.plans}
-    c1, c2 = st.columns([2, 1])
+    if msg := st.session_state.pop("plans_msg", None):
+        st.success(msg)
+    c1, c2, c3 = st.columns([2, 1, 1], vertical_alignment="bottom")
     pid = c1.selectbox("Edit plan", catalog.ids(), format_func=names.get,
                        index=catalog.ids().index(catalog.default))
     plan = catalog.get(pid)
     with c2:
         st.markdown(f'<div class="facts">Default plan: <b>{names[catalog.default]}</b></div>',
                     unsafe_allow_html=True)
+    with c3.popover("Delete plan", icon=":material/delete:", width="stretch",
+                    disabled=len(catalog.plans) < 2,
+                    help="The last remaining plan cannot be deleted." if len(catalog.plans) < 2 else None):
+        st.markdown(f"Delete **{plan.name}** and its planned weeks? This cannot be undone.")
+        if st.button(f"Yes, delete \"{plan.name}\"", type="primary", icon=":material/delete:"):
+            rest = [p for p in catalog.plans if p.id != pid]
+            default = catalog.default if catalog.default != pid else rest[0].id
+            save_plan_catalog(PlanCatalog(default, rest))
+            shutil.rmtree(DEFAULT_PLANS / pid, ignore_errors=True)
+            if st.session_state.get("plan_id") == pid:
+                del st.session_state["plan_id"]
+            st.session_state.plans_msg = f"Plan \"{plan.name}\" deleted." + (
+                f" Default plan is now \"{names[default]}\"." if default != catalog.default else "")
+            st.rerun()
 
     with st.form(f"plan_{pid}"):
         a, b, c = st.columns([2, 1, 1], gap="large")
@@ -898,13 +925,11 @@ def plans_page() -> None:
                     raise ValueError("ID already exists.")
                 copy = PlanConfig.from_dict({**plan.to_dict(), "id": new_id.strip(), "name": new_name or new_id})
                 save_plan_catalog(PlanCatalog(catalog.default, catalog.plans + [copy]))
-                st.success(f"Plan \"{copy.name}\" created as a copy of \"{plan.name}\".")
+                st.session_state.plans_msg = (f"Plan \"{copy.name}\" created as a copy of \"{plan.name}\" – "
+                                              "select it above to edit it.")
+                st.rerun()
             except ValueError as exc:
                 st.error(f"Not created: {exc}")
-    if len(catalog.plans) > 1 and pid != catalog.default:
-        if st.button(f"Delete \"{plan.name}\"", icon=":material/delete:"):
-            save_plan_catalog(PlanCatalog(catalog.default, [p for p in catalog.plans if p.id != pid]))
-            st.rerun()
 
 
 # ------------------------------------------------------------------ page: settings
