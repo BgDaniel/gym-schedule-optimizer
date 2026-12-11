@@ -2,7 +2,7 @@
 
 Trainingsplan für jeden Tag aus einer Übungsliste. Ein gemischt-ganzzahliges lineares Programm (MILP)
 verteilt die Übungen so auf die Woche, dass alle Muskelgruppen gleich stark trainiert werden. Dabei gelten
-eine maximale Dauer pro Einheit (z. B. 1 h 15 min inkl. ≤ 10 min Aufwärmen), die Erholungszeiten je
+eine maximale Übungszeit pro Einheit (z. B. 1 h 15 min, das Aufwärmen kommt zusätzlich dazu), die Erholungszeiten je
 Muskelgruppe und Pausentage. Die App hat dieselbe Optik wie die BESS-Valuation-App.
 
 ## Start

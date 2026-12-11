@@ -6,8 +6,8 @@ Decision variables (d = day of the week 0..6, e = exercise, m = muscle group, g 
     y[m,d]  1 if muscle group m is a *primary* muscle of an exercise on day d
 
 Hard constraints
-    * duration:  sum_e dur_e x[e,d] <= max_session - warm-up            (max. session length;
-                 every session starts with one warm-up of <= max_warmup_minutes, alternating)
+    * duration:  sum_e dur_e x[e,d] <= max_session   (exercise time per session; the warm-up of
+                 <= max_warmup_minutes, alternating, comes on top and does not count)
     * recovery:  y[m,d] + y[m,d'] <= 1 for 0 < d' - d < ceil(recovery_h[m] / 24),
                  also across the boundary to the previous week (history)
     * x[e,d] <= t[d], t[d] = 0 on unavailable weekdays
@@ -90,12 +90,6 @@ class WeekSolution:
     volume: dict[str, float]       # weighted sets per muscle group in the week
 
 
-def warmup_seconds(exercises: list[Exercise], settings: Settings) -> int:
-    """Length reserved for the warm-up: the longest active warm-up, shortened to the plan's maximum."""
-    cap = settings.max_warmup_minutes * 60
-    return max((min(e.duration_s(), cap) for e in exercises if e.kind == "warmup" and e.enabled), default=0)
-
-
 def solve_week(
     exercises: list[Exercise],
     settings: Settings,
@@ -126,9 +120,7 @@ def _solve_week(exercises, settings: Settings, seed, history, previous_weeks, pr
         raise PlanningError("No active exercises.")
     days = range(7)
     tr = settings.transition_s
-    budget = settings.max_session_minutes * 60 - warmup_seconds(exercises, settings)
-    if budget <= 0:
-        raise PlanningError("The maximum session length does not even cover the warm-up.")
+    budget = settings.max_session_minutes * 60      # exercise time only, the warm-up comes on top
     sw = settings.secondary_weight
     loads = {e.id: e.load(sw) for e in main}
 

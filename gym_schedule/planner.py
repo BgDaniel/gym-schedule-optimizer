@@ -33,7 +33,7 @@ class DayPlan:
     date: str
     warmup: str | None
     exercises: list[str]           # ordered ids
-    duration_s: int
+    duration_s: int                # exercise time without the warm-up
     warmup_s: int = 0              # warm-up length (shortened to the plan's maximum if needed)
 
     @property
@@ -205,7 +205,7 @@ class Planner:
             w_idx += 1
             warm_s = self.by_id[warm].fit_to(cap).duration_s() if warm else 0
             ordered = order_day(ids, self.by_id, seed + k)
-            dur = sum(self.by_id[i].duration_s(tr) for i in ordered) + warm_s
+            dur = sum(self.by_id[i].duration_s(tr) for i in ordered)      # exercise time, warm-up separate
             days.append(DayPlan(d.isoformat(), warm, ordered, dur, warm_s))
         return WeekPlan(week_start.isoformat(), self.fp, days, sol.volume, sol.status)
 

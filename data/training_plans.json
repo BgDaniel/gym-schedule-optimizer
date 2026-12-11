@@ -21,7 +21,7 @@
         "quads": 1.0
       },
       "max_muscle_groups_per_day": null,
-      "description": "Biceps and abs weighted slightly higher (1.2), everything else equal; 1 h 15 min incl. up to 14 min warm-up",
+      "description": "Biceps and abs weighted slightly higher (1.2), everything else equal; up to 1 h 15 min of exercises, warm-up (up to 14 min) on top",
       "min_training_days": 5,
       "max_training_days": 5
     }

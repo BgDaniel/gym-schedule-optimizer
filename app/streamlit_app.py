@@ -194,7 +194,8 @@ def _week_strip(planner: Planner, week: WeekPlan, selected: date) -> None:
     for col, day in zip(cols, week.days):
         d = date.fromisoformat(day.date)
         active = " active" if d == selected else ""
-        info = (f'<div class="info">{_fmt_min(day.duration_s)} · {len(day.exercises)} exercises</div>'
+        info = (f'<div class="info">{_fmt_min(day.duration_s)} · {len(day.exercises)} exercises'
+                + (f' · + {round(day.warmup_s / 60)} min warm-up' if day.warmup_s else '') + '</div>'
                 if day.is_training else '<div class="rest">Rest day</div>')
         col.markdown(f'<div class="day-card{active}"><div class="wd">{WD_SHORT[d.weekday()]}</div>'
                      f'<div class="dt">{d.day} {d:%b}</div>{info}</div>', unsafe_allow_html=True)
@@ -240,8 +241,8 @@ def today_page() -> None:
     day = week.days[d.weekday()]
     is_today = " · today" if d == date.today() else ""
     _header("Training plan" + is_today, _fmt_date(d),
-            f"{planner.plan.name} · max. {planner.settings.max_session_minutes} min per session · warm-up "
-            f"{planner.settings.max_warmup_minutes} min · choose the weight so that each set ends inside the rep "
+            f"{planner.plan.name} · max. {planner.settings.max_session_minutes} min of exercises per session, warm-up "
+            f"(up to {planner.settings.max_warmup_minutes} min) on top · choose the weight so that each set ends inside the rep "
             f"range with the given reps in reserve")
     c1, c2, c3, _, c4 = st.columns([1, 1, 1, 1.5, 3])
     _plan_selector(planner, c4)
@@ -259,8 +260,9 @@ def today_page() -> None:
         exercises = [planner.exercise(i) for i in day.exercises if planner.exercise(i)]
         primary = sorted({m for e in exercises for m in e.primary}, key=list(MUSCLE_GROUPS).index)
         m = st.columns(4)
-        m[0].metric("Duration", _fmt_min(day.duration_s),
-                    help="warm-up + sets + rests + changing between exercises")
+        m[0].metric("Exercise time" + (f" (+ {round(day.warmup_s / 60)} min warm-up)" if day.warmup_s else ""),
+                    _fmt_min(day.duration_s),
+                    help="sets + rests + changing between exercises; the warm-up comes on top")
         m[1].metric("Exercises", len(exercises), help="without warm-up")
         m[2].metric("Sets", sum(e.sets for e in exercises))
         m[3].metric("Muscle groups", len(primary), help=", ".join(display_name(x) for x in primary))
@@ -484,7 +486,8 @@ def week_page() -> None:
         else:
             names = [planner.exercise(i).name for i in day.exercises if planner.exercise(i)]
             warm = planner.exercise(day.warmup).name if day.warmup else None
-            body = (f'<div class="info">{_fmt_min(day.duration_s)}</div>'
+            body = (f'<div class="info">{_fmt_min(day.duration_s)}'
+                    + (f' + {round(day.warmup_s / 60)} min warm-up' if day.warmup_s else '') + '</div>'
                     + (f'<div class="warm">Warm-up: {warm}</div>' if warm else "")
                     + '<ol class="ex-list">' + "".join(f"<li>{n}</li>" for n in names) + "</ol>")
         col.markdown(f'<div class="day-card week"><div class="wd">{WD_SHORT[d.weekday()]}</div>'
@@ -826,8 +829,9 @@ def plans_page() -> None:
         a, b, c = st.columns([2, 1, 1], gap="large")
         name = a.text_input("Name", plan.name)
         desc = a.text_input("Description", plan.description)
-        max_min = b.number_input("Max. session length [min]", 20, 240, plan.max_session_minutes, 5)
-        warm = b.number_input("Warm-up [min]", 0, 30, plan.max_warmup_minutes, 1,
+        max_min = b.number_input("Max. exercise time per session [min]", 20, 240, plan.max_session_minutes, 5,
+                                 help="without the warm-up – it comes on top")
+        warm = b.number_input("Warm-up [min]", 0, 60, plan.max_warmup_minutes, 1,
                               help="longer warm-ups are shortened to this length")
         global_target = load_settings().weekly_target_sets
         target = b.number_input("Sets per muscle group and week", 1.0, 40.0,

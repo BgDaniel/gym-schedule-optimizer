@@ -15,7 +15,7 @@ DEFAULT_SETTINGS = Path(__file__).resolve().parent.parent / "data" / "settings.j
 
 @dataclass
 class Settings:
-    max_session_minutes: int = 75            # incl. warm-up, e.g. 1 h 15 min
+    max_session_minutes: int = 75            # exercise time per session, warm-up NOT included
     max_warmup_minutes: int = 10             # every session starts with one warm-up of at most this length
     transition_s: int = 60                   # changing between exercises
     max_training_days: int = 5               # per week
