@@ -5,7 +5,7 @@
       "id": "standard",
       "name": "Standard",
       "max_session_minutes": 75,
-      "max_warmup_minutes": 10,
+      "max_warmup_minutes": 14,
       "muscle_weights": {
         "chest": 1.0,
         "shoulders": 1.0,
@@ -21,7 +21,7 @@
         "quads": 1.0
       },
       "max_muscle_groups_per_day": null,
-      "description": "Biceps and abs weighted slightly higher (1.2), everything else equal; 1 h 15 min incl. 10 min warm-up",
+      "description": "Biceps and abs weighted slightly higher (1.2), everything else equal; 1 h 15 min incl. up to 14 min warm-up",
       "min_training_days": 5,
       "max_training_days": 5
     }

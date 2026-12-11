@@ -29,15 +29,16 @@
     },
     {
       "id": "warmup_forearm_plank",
-      "name": "Forearm plank",
+      "name": "Plank circuit (2 × forearm plank, 2 × side plank per side)",
       "primary": [
-        "core"
+        "core",
+        "obliques"
       ],
       "secondary": [
         "glutes",
         "shoulders"
       ],
-      "sets": 4,
+      "sets": 6,
       "reps_min": null,
       "reps_max": null,
       "rir": "",
@@ -47,11 +48,11 @@
       "weight_count": 1,
       "equipment": "Bodyweight, mat",
       "set_duration_s": 120,
-      "rest_s": 30,
+      "rest_s": 20,
       "group": "warmup_forearm_plank",
       "kind": "warmup",
       "enabled": true,
-      "notes": "Warm-up b – every other session. The old plan also said '3 min 30 s' – please check."
+      "notes": "Warm-up b – every other session. 6 holds of 2 min in this order: forearm plank – side plank left – side plank right – forearm plank – side plank left – side plank right; 20 s to switch."
     },
     {
       "id": "situps_one_sided_db",
