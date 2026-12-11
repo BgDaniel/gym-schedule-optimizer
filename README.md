@@ -25,9 +25,14 @@ Eine Woche ohne App planen: `scripts/plan_week.py [datum] [plan_id]`.
 
 * **Heute:** Plan wählen, Datum und Training des Tages (Aufwärmen + Übungen in Reihenfolge, Sätze, Gewicht, Dauer),
   Vortag/Folgetag, Wochenübersicht.
-* **Woche:** sieben Tage, Sätze pro Muskelgruppe gegen das Ziel, Belastung Muskelgruppe × Tag.
-* **Trainingspläne:** Pläne bearbeiten, kopieren, Standardplan festlegen.
-* **Übungen:** die Liste `data/exercises.json` als bearbeitbare Tabelle (hinzufügen, ändern, deaktivieren).
+* **Woche:** sieben Tage, Sätze pro Muskelgruppe gegen das Ziel, Belastung Muskelgruppe × Tag; „Re-optimise“
+  plant den Rest der Woche neu (vergangene Tage bleiben).
+* **Monat:** gleitende 7-Tage-Summe der Sätze pro Muskelgruppe.
+* **Trainingspläne:** Pläne bearbeiten, neu anlegen (Dialog, vorausgefüllt), löschen, Standardplan festlegen.
+* **Muskelgruppen:** Ziel / geplant / möglich pro Muskelgruppe; Muskelgruppen anlegen, bearbeiten, löschen
+  (`data/muscle_groups.json`).
+* **Übungen:** Übungen pro Muskelgruppe und Aufwärmübungen; hinzufügen, bearbeiten, löschen per Dialog
+  (`data/exercises.json`).
 * **Einstellungen:** max. Dauer, Trainings-/Pausentage, Erholungszeiten, Volumenziele, Variation.
 
 ## Aufbau

@@ -1,0 +1,68 @@
+{
+  "muscle_groups": [
+    {
+      "id": "chest",
+      "name": "Chest"
+    },
+    {
+      "id": "shoulders",
+      "name": "Shoulders"
+    },
+    {
+      "id": "triceps",
+      "name": "Triceps"
+    },
+    {
+      "id": "biceps",
+      "name": "Biceps"
+    },
+    {
+      "id": "forearms",
+      "name": "Forearms"
+    },
+    {
+      "id": "upper_back",
+      "name": "Upper back"
+    },
+    {
+      "id": "lats",
+      "name": "Lats"
+    },
+    {
+      "id": "lower_back",
+      "name": "Lower back"
+    },
+    {
+      "id": "core",
+      "name": "Abs (rectus)"
+    },
+    {
+      "id": "obliques",
+      "name": "Obliques"
+    },
+    {
+      "id": "hip_flexors",
+      "name": "Hip flexors"
+    },
+    {
+      "id": "glutes",
+      "name": "Glutes"
+    },
+    {
+      "id": "hamstrings",
+      "name": "Hamstrings"
+    },
+    {
+      "id": "quads",
+      "name": "Quads"
+    },
+    {
+      "id": "calves",
+      "name": "Calves"
+    },
+    {
+      "id": "cardio",
+      "name": "Cardio"
+    }
+  ]
+}

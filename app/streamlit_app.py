@@ -33,12 +33,13 @@ import pandas as pd
 import streamlit as st
 import streamlit.components.v1 as components
 
-from gym_schedule.exercise import DEFAULT_EXERCISES, Exercise, load_exercises, save_exercises
-from gym_schedule.muscles import MUSCLE_GROUPS, display_name
+from gym_schedule.exercise import Exercise, load_exercises, save_exercises
+from gym_schedule.muscle_admin import delete_muscle_group, save_muscle_group, users_of
+from gym_schedule.muscles import MUSCLE_GROUPS, display_name, load_muscle_groups
 from gym_schedule.optimizer import PlanningError, capacity
 from gym_schedule.plan_config import PlanCatalog, PlanConfig, load_plan_catalog, save_plan_catalog
 from gym_schedule.planner import DEFAULT_PLANS, DayPlan, Planner, WeekPlan, monday
-from gym_schedule.settings import DEFAULT_SETTINGS, Settings, load_settings, save_settings
+from gym_schedule.settings import Settings, load_settings, save_settings
 from gym_schedule.training_log import TrainingLog
 
 WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
@@ -640,68 +641,69 @@ def month_page() -> None:
 
 # ------------------------------------------------------------------ page: exercises
 
-LIST_COLS = ("primary", "secondary")
+
+def _exercise_actions(items: list[Exercise], key: str, muscle: str | None = None, kind: str = "main") -> None:
+    """Row of buttons under a list of exercises: add (pre-filled), pick one, edit, delete."""
+    c1, c2, c3, c4 = st.columns([1.2, 2.2, 1, 1])
+    if c1.button("Add exercise", key=f"add_{key}", icon=":material/add:", type="primary", width="stretch"):
+        _exercise_dialog(None, muscle, kind)
+    if not items:
+        return
+    names = {e.id: e.name + ("" if e.enabled else " (inactive)") for e in items}
+    pick = c2.selectbox("Exercise", list(names), format_func=names.get, key=f"pick_{key}",
+                        label_visibility="collapsed")
+    if c3.button("Edit", key=f"edit_{key}", icon=":material/edit:", width="stretch"):
+        _exercise_dialog(pick, muscle, kind)
+    with c4.popover("Delete", icon=":material/delete:", width="stretch"):
+        st.markdown(f"Delete **{names[pick]}**? This cannot be undone.")
+        if st.button("Yes, delete", key=f"del_{key}", type="primary", icon=":material/delete:"):
+            save_exercises([e for e in load_exercises() if e.id != pick])
+            Planner().clear_future()
+            st.session_state.ex_msg = f"\"{names[pick]}\" deleted – the plan is recalculated from this week on."
+            st.rerun()
 
 
 def exercises_page() -> None:
+    planner = _planner()
+    s = planner.settings
     _header("Master data", "Exercises",
-            f"List from {DEFAULT_EXERCISES.relative_to(DEFAULT_EXERCISES.parent.parent)} – edit, add or delete rows "
-            "and save. The plan is optimised again afterwards.")
-    exercises = load_exercises()
-    df = pd.DataFrame([e.to_dict() for e in exercises])
-    for c in LIST_COLS:
-        df[c] = df[c].apply(lambda v: ", ".join(v))
-    tr = load_settings().transition_s
-    df.insert(2, "Time [min]", [round(e.duration_s(0 if e.kind == "warmup" else tr) / 60, 1) for e in exercises])
-    st.caption("Muscle groups (comma-separated): " + ", ".join(f"`{k}` {v}" for k, v in MUSCLE_GROUPS.items()))
-    edited = st.data_editor(
-        df, num_rows="dynamic", hide_index=True, width="stretch", height=640,
-        disabled=["Time [min]"],
-        column_config={
-            "id": st.column_config.TextColumn("ID", required=True),
-            "name": st.column_config.TextColumn("Name", required=True),
-            "primary": "Primary muscles", "secondary": "Secondary muscles",
-            "sets": st.column_config.NumberColumn("Sets", min_value=1, step=1),
-            "reps_min": st.column_config.NumberColumn("Reps min", min_value=1, step=1),
-            "reps_max": st.column_config.NumberColumn("Reps max", min_value=1, step=1),
-            "rir": st.column_config.TextColumn("Reps in reserve", help="reps left at the end of a set, e.g. 1-2; 0 = to failure"),
-            "each_side": "per side",
-            "hold_s": st.column_config.NumberColumn("Hold [s]", min_value=1, step=5),
-            "weight_kg": st.column_config.NumberColumn("Weight [kg]", min_value=0.0, step=0.25, format="%.2f"),
-            "weight_count": st.column_config.NumberColumn("Number of weights", min_value=1, step=1),
-            "equipment": "Equipment",
-            "set_duration_s": st.column_config.NumberColumn("Set duration [s]", min_value=1, step=5),
-            "rest_s": st.column_config.NumberColumn("Rest between sets [s]", min_value=0, step=5),
-            "group": st.column_config.TextColumn("Group", help="variants of the same exercise: at most one per day"),
-            "kind": st.column_config.SelectboxColumn("Kind", options=["main", "warmup"]),
-            "enabled": "active", "notes": st.column_config.TextColumn("Notes", width="large"),
-        })
-    if st.button("Save", type="primary", icon=":material/save:"):
-        try:
-            items = []
-            for rec in edited.drop(columns=["Time [min]"]).to_dict("records"):
-                rec = {k: (None if isinstance(v, float) and v != v else v) for k, v in rec.items()}
-                for c in LIST_COLS:
-                    rec[c] = [s.strip() for s in (rec.get(c) or "").split(",") if s.strip()]
-                for c in ("sets", "reps_min", "reps_max", "hold_s", "weight_count", "set_duration_s", "rest_s"):
-                    if rec.get(c) is not None:
-                        rec[c] = int(rec[c])
-                rec["rir"] = str(rec.get("rir") or "")
-                rec["notes"] = rec.get("notes") or ""
-                rec["group"] = rec.get("group") or ""
-                rec["equipment"] = rec.get("equipment") or "Bodyweight"
-                rec["weight_count"] = rec.get("weight_count") or 1
-                rec["kind"] = rec.get("kind") or "main"
-                rec["enabled"] = bool(rec.get("enabled", True))
-                items.append(Exercise.from_dict(rec))
-            ids = [e.id for e in items]
-            if len(set(ids)) != len(ids):
-                raise ValueError("IDs must be unique.")
-            save_exercises(items)
-            Planner().clear_future()
-            st.success(f"{len(items)} exercises saved – the plan is recalculated from this week on.")
-        except (ValueError, TypeError) as exc:
-            st.error(f"Not saved: {exc}")
+            "Exercises per muscle group – add, edit or delete them. The plan is optimised again afterwards.")
+    if msg := st.session_state.pop("ex_msg", None):
+        st.success(msg)
+    exercises = [e for e in planner.exercises if e.kind == "main"]
+    order = s.balanced_groups + [m for m in MUSCLE_GROUPS if m not in s.balanced_groups]
+    tr = s.transition_s
+
+    def table(rows: list[Exercise], roles: dict[str, str] | None, transition: int) -> None:
+        tab = pd.DataFrame([{
+            "Exercise": e.name, **({"Role": roles[e.id]} if roles else {}),
+            "Sets × reps": e.volume_text(), "Equipment": e.equipment,
+            "Weight": e.weight_text() if e.weight_kg else "",
+            "Time": _fmt_min(e.duration_s(transition)), "Active": e.enabled} for e in rows])
+        st.dataframe(tab, hide_index=True, width="stretch",
+                     column_config={"Active": st.column_config.CheckboxColumn("Active")})
+
+    st.subheader("Exercises per muscle group")
+    st.caption("An exercise appears under every muscle group it trains (primary or secondary).")
+    for m in order:
+        prim = [e for e in exercises if m in e.primary]
+        sec = [e for e in exercises if m in e.secondary]
+        n_on = sum(e.enabled for e in prim)
+        with st.expander(f"{display_name(m)} · {n_on} primary · {sum(e.enabled for e in sec)} secondary"):
+            if prim or sec:
+                table(prim + sec, {**{e.id: "secondary" for e in sec}, **{e.id: "primary" for e in prim}}, tr)
+            else:
+                st.caption("No exercise trains this muscle group yet.")
+            _exercise_actions(prim + sec, m, m)
+
+    st.subheader("Warm-ups")
+    warm = [e for e in planner.exercises if e.kind == "warmup"]
+    with st.expander(f"Warm-ups · {sum(e.enabled for e in warm)} active", expanded=False):
+        st.caption("One warm-up starts every session; they take turns. Longer ones are shortened to the plan's "
+                   "warm-up length.")
+        if warm:
+            table(warm, None, 0)
+        _exercise_actions(warm, "warmup", None, "warmup")
 
 
 # ------------------------------------------------------------------ page: muscle groups
@@ -713,13 +715,18 @@ def _slug(text: str) -> str:
 
 
 @st.dialog("Exercise", width="large")
-def _exercise_dialog(ex_id: str | None, muscle: str | None) -> None:
+def _exercise_dialog(ex_id: str | None, muscle: str | None, kind: str = "main") -> None:
     exercises = load_exercises()
     by_id = {e.id: e for e in exercises}
     ex = by_id.get(ex_id) if ex_id else None
     keys = list(MUSCLE_GROUPS)
+    st.caption(f"Edit **{ex.name}**" if ex else
+               "New exercise – pre-filled with typical values" + (f" for **{display_name(muscle)}**" if muscle else ""))
     with st.form("exercise_form", border=False):
-        name = st.text_input("Name", ex.name if ex else "", placeholder="e.g. Nordic curls")
+        n1, n2 = st.columns([3, 1])
+        name = n1.text_input("Name", ex.name if ex else "", placeholder="e.g. Nordic curls")
+        kind_sel = n2.selectbox("Kind", ["main", "warmup"], ["main", "warmup"].index(ex.kind if ex else kind),
+                                format_func={"main": "Exercise", "warmup": "Warm-up"}.get)
         a, b = st.columns(2)
         primary = a.multiselect("Primary muscles", keys, ex.primary if ex else ([muscle] if muscle else []),
                                 format_func=display_name)
@@ -736,11 +743,16 @@ def _exercise_dialog(ex_id: str | None, muscle: str | None) -> None:
                                    placeholder="bodyweight", help="per dumbbell or added weight; empty = bodyweight")
         count = c[2].number_input("Number of weights", 1, 4, ex.weight_count if ex else 1)
         rest = c[3].number_input("Rest between sets [s]", 0, 600, ex.rest_s if ex else 90, 15)
-        c = st.columns([2, 1, 1])
+        c = st.columns([2, 1, 1, 1])
         equipment = c[0].text_input("Equipment", ex.equipment if ex else "Bodyweight")
-        dur = c[1].number_input("Set duration [s]", 0, 900, ex.set_duration_s if ex else 0, 5,
-                                help="0 = estimate from the reps (3 s per rep, doubled per side)")
-        enabled = c[2].toggle("Active", ex.enabled if ex else True, help="inactive exercises are not planned")
+        hold = c[1].number_input("Hold [s]", 0, 1800, (ex.hold_s or 0) if ex else 0, 5,
+                                 help="for timed exercises (plank, jump rope); 0 = reps")
+        dur = c[2].number_input("Set duration [s]", 0, 1800, ex.set_duration_s if ex else 0, 5,
+                                help="0 = estimate from the reps (3 s per rep, doubled per side) or the hold time")
+        enabled = c[3].toggle("Active", ex.enabled if ex else True, help="inactive exercises are not planned")
+        group = st.text_input("Group", ex.group if ex else "",
+                              help="variants of the same exercise share a group: at most one of them per day; "
+                                   "empty = own group")
         notes = st.text_area("Notes", ex.notes if ex else "", height=80)
         save = st.form_submit_button("Save", type="primary", icon=":material/save:")
     if save:
@@ -749,40 +761,34 @@ def _exercise_dialog(ex_id: str | None, muscle: str | None) -> None:
                 raise ValueError("a name is required")
             if set(primary) & set(secondary):
                 raise ValueError("a muscle group cannot be primary and secondary at once")
-            set_dur = int(dur) or int(rmax) * 3 * (2 if each else 1) + 5
+            set_dur = int(dur) or int(hold) or int(rmax) * 3 * (2 if each else 1) + 5
             new_id = ex.id if ex else _slug(name)
             if not ex:
                 base, k = new_id, 2
                 while new_id in by_id:
                     new_id, k = f"{base}_{k}", k + 1
             item = Exercise(new_id, name.strip(), list(primary), list(secondary), int(sets), int(rmin), int(rmax),
-                            rir.strip(), bool(each), ex.hold_s if ex else None,
+                            rir.strip(), bool(each), int(hold) or None,
                             float(weight) if weight else None, int(count), equipment.strip() or "Bodyweight",
-                            set_dur, int(rest), ex.group if ex else new_id, ex.kind if ex else "main",
+                            set_dur, int(rest), _slug(group) if group.strip() else new_id, kind_sel,
                             bool(enabled), notes.strip())
             items = [item if e.id == new_id else e for e in exercises] if ex else exercises + [item]
             save_exercises(items)
             Planner().clear_future()
-            st.session_state.muscles_msg = f"\"{item.name}\" saved – the plan is recalculated from this week on."
+            st.session_state.ex_msg = f"\"{item.name}\" saved – the plan is recalculated from this week on."
             st.rerun()
         except (ValueError, TypeError) as exc:
             st.error(f"Not saved: {exc}")
-    if ex:
-        if st.button(f"Delete \"{ex.name}\"", icon=":material/delete:"):
-            save_exercises([e for e in exercises if e.id != ex.id])
-            Planner().clear_future()
-            st.session_state.muscles_msg = f"\"{ex.name}\" deleted."
-            st.rerun()
 
 
 def muscles_page() -> None:
     planner = _planner()
     s = planner.settings
     _header("Master data", "Muscle groups",
-            "Which exercises train which muscle group – and whether that is enough for the weekly target. "
-            "Add or edit exercises per muscle group.")
+            "Weekly target, planned and possible sets per muscle group – and the muscle groups themselves: "
+            "add, edit or delete them. The exercises are on the Exercises page.")
     if msg := st.session_state.pop("muscles_msg", None):
-        st.success(msg)
+        (st.error if msg.startswith("Not ") else st.success)(msg)
     exercises = [e for e in planner.exercises if e.kind == "main"]
     cap = capacity(planner.exercises, s)
     order = s.balanced_groups + [m for m in MUSCLE_GROUPS if m not in s.balanced_groups]
@@ -805,7 +811,7 @@ def muscles_page() -> None:
         "plan actually contains. **Possible** = theoretical upper limit if every active exercise were done "
         f"{s.max_per_week_per_group}× per week – only shows whether the target can be reached at all, it is "
         "not planned like that. Groups without a target are not balanced.")
-    st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch", height=35 * (len(rows) + 1) + 3,
+    st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch", height=31 * len(rows) + 40,
                  column_config={
                      "Target": st.column_config.NumberColumn("Target / week", format="%.1f"),
                      "Planned": st.column_config.NumberColumn("Planned this week", format="%.1f"),
@@ -815,32 +821,66 @@ def muscles_page() -> None:
                          max_value=max(r["Primary"] for r in rows) or 1),
                      "Secondary": st.column_config.NumberColumn("Secondary exercises")})
 
-    st.subheader("Exercises per muscle group")
-    tr = s.transition_s
+    st.subheader("Edit muscle groups")
+    if st.button("New muscle group", type="primary", icon=":material/add:"):
+        _muscle_dialog(None)
+    users = {m: sum(m in e.primary or m in e.secondary for e in planner.exercises) for m in order}
     for m in order:
-        prim = [e for e in exercises if m in e.primary]
-        sec = [e for e in exercises if m in e.secondary]
-        n_on = sum(e.enabled for e in prim)
-        with st.expander(f"{display_name(m)} · {n_on} primary · {sum(e.enabled for e in sec)} secondary"):
-            if prim or sec:
-                tab = pd.DataFrame([{
-                    "Exercise": e.name, "Role": "primary" if e in prim else "secondary",
-                    "Sets × reps": e.volume_text(), "Equipment": e.equipment,
-                    "Weight": e.weight_text() if e.weight_kg else "",
-                    "Time": _fmt_min(e.duration_s(tr)), "Active": e.enabled} for e in prim + sec])
-                st.dataframe(tab, hide_index=True, width="stretch",
-                             column_config={"Active": st.column_config.CheckboxColumn("Active")})
-            else:
-                st.caption("No exercise trains this muscle group yet.")
-            c1, c2, c3 = st.columns([1.2, 2, 1])
-            if c1.button("Add exercise", key=f"add_{m}", icon=":material/add:", type="primary"):
-                _exercise_dialog(None, m)
-            if prim or sec:
-                names = {e.id: e.name for e in prim + sec}
-                pick = c2.selectbox("Exercise to edit", list(names), format_func=names.get, key=f"pick_{m}",
-                                    label_visibility="collapsed")
-                if c3.button("Edit", key=f"edit_{m}", icon=":material/edit:", width="stretch"):
-                    _exercise_dialog(pick, m)
+        with st.container(border=True, key=f"mg_{m}"):
+            c1, c2, c3, c4 = st.columns([2.2, 3, 1, 1], vertical_alignment="center")
+            c1.markdown(f"**{display_name(m)}**")
+            facts = [f"target {s.weekly_target_sets * planner.plan.weight(m):g} sets" if m in s.balanced_groups
+                     else "not balanced", f"recovery {s.recovery_hours.get(m, 48)} h",
+                     f"{users[m]} exercise{'s' if users[m] != 1 else ''}"]
+            c2.caption(" · ".join(facts))
+            if c3.button("Edit", key=f"mg_edit_{m}", icon=":material/edit:", width="stretch"):
+                _muscle_dialog(m)
+            with c4.popover("Delete", icon=":material/delete:", width="stretch"):
+                only, other = users_of(m)
+                if only:
+                    st.warning(f"**{display_name(m)}** is the only primary muscle of: {', '.join(only)}. "
+                               "Change or delete these exercises first.")
+                else:
+                    st.markdown(f"Delete **{display_name(m)}**?" + (
+                        f" It is removed from {len(other)} exercise(s): {', '.join(other)}." if other else ""))
+                    if st.button("Yes, delete", key=f"mg_del_{m}", type="primary", icon=":material/delete:"):
+                        try:
+                            delete_muscle_group(m)
+                            Planner().clear_future()
+                            st.session_state.muscles_msg = (f"Muscle group \"{display_name(m)}\" deleted – "
+                                                            "the plan is recalculated from this week on.")
+                        except ValueError as exc:
+                            st.session_state.muscles_msg = f"Not deleted: {exc}"
+                        st.rerun()
+
+
+@st.dialog("Muscle group")
+def _muscle_dialog(key: str | None) -> None:
+    s = load_settings()
+    st.caption(f"Edit **{display_name(key)}**" if key else "New muscle group – pre-filled with typical values")
+    with st.form("muscle_form", border=False):
+        name = st.text_input("Name", display_name(key) if key else "", placeholder="e.g. Neck")
+        balanced = st.toggle("Balance the weekly volume", key in s.balanced_groups if key else True,
+                             help=f"on: the group gets the weekly target ({s.weekly_target_sets:g} sets × the "
+                                  "plan's muscle weight) and is balanced against the others; off: it is only "
+                                  "trained as a side effect")
+        hours = st.number_input("Recovery [h]", 0, 168, int(s.recovery_hours.get(key, 48)) if key else 48, 12,
+                                help="rest before the group is trained hard again: about 72 h for big leg "
+                                     "muscles, 48 h for chest, back and arms, 24 h for abs, calves, forearms")
+        ok, cancel = st.columns(2)
+        save = ok.form_submit_button("Save", type="primary", icon=":material/save:", width="stretch")
+        stop = cancel.form_submit_button("Cancel", width="stretch")
+    if stop:
+        st.rerun()
+    if save:
+        try:
+            k = save_muscle_group(key, name, balanced, int(hours))
+            Planner().clear_future()
+            st.session_state.muscles_msg = (f"Muscle group \"{display_name(k)}\" saved – the plan is "
+                                            "recalculated from this week on.")
+            st.rerun()
+        except ValueError as exc:
+            st.error(f"Not saved: {exc}")
 
 
 # ------------------------------------------------------------------ page: training plans
@@ -1036,6 +1076,7 @@ def settings_page() -> None:
 
 
 def main() -> None:
+    load_muscle_groups()            # pick up changes made to data/muscle_groups.json
     st.set_page_config(page_title="Gym Planner", page_icon=":material/fitness_center:", layout="wide")
     st.logo(str(Path(__file__).with_name("logo.svg")), size="large")
     with st.sidebar:

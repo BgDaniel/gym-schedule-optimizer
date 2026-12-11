@@ -25,8 +25,13 @@ Baz-Valle et al., J Hum Kinet 2022 with 12-20 sets as "moderate").
 
 from __future__ import annotations
 
-# key -> display name
-MUSCLE_GROUPS: dict[str, str] = {
+import json
+from pathlib import Path
+
+DEFAULT_MUSCLE_GROUPS = Path(__file__).resolve().parent.parent / "data" / "muscle_groups.json"
+
+# key -> display name (built-in list; data/muscle_groups.json replaces it when present)
+BUILTIN_MUSCLE_GROUPS: dict[str, str] = {
     "chest": "Chest",
     "shoulders": "Shoulders",
     "triceps": "Triceps",
@@ -72,5 +77,31 @@ DEFAULT_RECOVERY_HOURS: dict[str, int] = {
 }
 
 
+# The current muscle groups. Kept as one dict object (updated in place) so every module that imported it
+# sees changes made in the app.
+MUSCLE_GROUPS: dict[str, str] = dict(BUILTIN_MUSCLE_GROUPS)
+
+
+def load_muscle_groups(path: Path | str = DEFAULT_MUSCLE_GROUPS) -> dict[str, str]:
+    """Read data/muscle_groups.json into MUSCLE_GROUPS (built-in list if the file is missing)."""
+    p = Path(path)
+    groups = dict(BUILTIN_MUSCLE_GROUPS)
+    if p.exists():
+        groups = {g["id"]: g["name"] for g in json.loads(p.read_text(encoding="utf-8"))["muscle_groups"]}
+    MUSCLE_GROUPS.clear()
+    MUSCLE_GROUPS.update(groups)
+    return MUSCLE_GROUPS
+
+
+def save_muscle_groups(groups: dict[str, str], path: Path | str = DEFAULT_MUSCLE_GROUPS) -> None:
+    data = {"muscle_groups": [{"id": k, "name": v} for k, v in groups.items()]}
+    Path(path).write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    MUSCLE_GROUPS.clear()
+    MUSCLE_GROUPS.update(groups)
+
+
 def display_name(key: str) -> str:
     return MUSCLE_GROUPS.get(key, key)
+
+
+load_muscle_groups()
