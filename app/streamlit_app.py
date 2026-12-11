@@ -45,7 +45,8 @@ ACCENT, MUTED, SURFACE = "#9b6dff", "#9aa4b2", "#141c2b"  # purple highlight
 
 CSS = """
 <style>
-  .block-container {padding-top: 2.4rem; max-width: 1440px;}
+  .block-container {padding-top: 4.25rem; max-width: 1440px;}
+  [data-testid="stVegaLiteChart"] {overflow-x: auto;}
   .page-kicker {color: #b79cff; font-size: 0.78rem; font-weight: 600; letter-spacing: 0.08em;
                 text-transform: uppercase; margin-bottom: -0.4rem;}
   .page-subtitle {color: #9aa4b2; margin: -0.5rem 0 1.6rem 0;}
@@ -614,10 +615,10 @@ def month_page() -> None:
     if series[0][0] <= today <= series[-1][0]:
         layers.insert(0, alt.Chart().mark_rule(color="#3a4458", strokeWidth=1).encode(
             x=alt.datum(alt.DateTime(year=today.year, month=today.month, date=today.day))))
-    chart = alt.layer(*layers, data=df).properties(width=230, height=130).facet(
+    chart = alt.layer(*layers, data=df).properties(width=205, height=120).facet(
         facet=alt.Facet("Muscle group:N", sort=order, title=None,
                         header=alt.Header(labelColor="#e6e9ef", labelFontSize=13, labelAnchor="start")),
-        columns=4).resolve_scale(y="shared")
+        columns=3).resolve_scale(y="shared")
     st.altair_chart(chart)
 
     st.subheader("Summary")
