@@ -1,5 +1,5 @@
 {
-  "max_session_minutes": 75,
+  "max_session_minutes": 70,
   "max_warmup_minutes": 10,
   "transition_s": 60,
   "max_training_days": 5,
