@@ -18,12 +18,13 @@ from dataclasses import asdict, dataclass
 from datetime import date, timedelta
 from pathlib import Path
 
-from gym_schedule.exercise import DEFAULT_EXERCISES, Exercise, load_exercises
+from gym_schedule.exercise import Exercise, load_exercises
 from gym_schedule.optimizer import PlanningError, solve_week
-from gym_schedule.plan_config import DEFAULT_PLANS_CONFIG, PlanConfig, load_plan_catalog
-from gym_schedule.settings import DEFAULT_SETTINGS, Settings, load_settings
+from gym_schedule.paths import REPO_DATA, data_file
+from gym_schedule.plan_config import PlanConfig, load_plan_catalog
+from gym_schedule.settings import Settings, load_settings
 
-DEFAULT_PLANS = Path(__file__).resolve().parent.parent / "data" / "plans"
+DEFAULT_PLANS = REPO_DATA / "plans"                      # local default; the current folder: data_file("plans")
 
 # order inside a session: big compound lower body / back first, core last
 ORDER_RANK = {"quads": 0, "glutes": 1, "hamstrings": 1, "lats": 2, "upper_back": 2, "chest": 3,
@@ -92,15 +93,15 @@ def order_day(ids: list[str], by_id: dict[str, Exercise], seed: int) -> list[str
 
 
 class Planner:
-    def __init__(self, plan_id: str | None = None, exercises_path: Path | str = DEFAULT_EXERCISES,
-                 settings_path: Path | str = DEFAULT_SETTINGS, plans_config_path: Path | str = DEFAULT_PLANS_CONFIG,
-                 plans_dir: Path | str = DEFAULT_PLANS, today: date | None = None):
+    def __init__(self, plan_id: str | None = None, exercises_path: Path | str | None = None,
+                 settings_path: Path | str | None = None, plans_config_path: Path | str | None = None,
+                 plans_dir: Path | str | None = None, today: date | None = None):
         self.exercises = load_exercises(exercises_path)
         self.catalog = load_plan_catalog(plans_config_path)
         self.plan: PlanConfig = self.catalog.get(plan_id)
         self.settings = self.plan.apply(load_settings(settings_path))
         self.by_id = {e.id: e for e in self.exercises}
-        self.plans_root = Path(plans_dir)
+        self.plans_root = Path(plans_dir or data_file("plans"))
         self.plans_dir = self.plans_root / self.plan.id
         self.today = today or date.today()
         self.fp = fingerprint(self.exercises, self.settings)

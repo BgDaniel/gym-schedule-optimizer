@@ -22,9 +22,10 @@ from dataclasses import asdict, dataclass, field, fields
 from pathlib import Path
 
 from gym_schedule.muscles import BALANCED_GROUPS
+from gym_schedule.paths import REPO_DATA, data_file
 from gym_schedule.settings import Settings
 
-DEFAULT_PLANS_CONFIG = Path(__file__).resolve().parent.parent / "data" / "training_plans.json"
+DEFAULT_PLANS_CONFIG = REPO_DATA / "training_plans.json"   # the template; the current file: data_file(...)
 
 
 @dataclass
@@ -93,8 +94,8 @@ class PlanCatalog:
         return [p.id for p in self.plans]
 
 
-def load_plan_catalog(path: Path | str = DEFAULT_PLANS_CONFIG) -> PlanCatalog:
-    p = Path(path)
+def load_plan_catalog(path: Path | str | None = None) -> PlanCatalog:
+    p = Path(path or data_file("training_plans.json"))
     if not p.exists():
         return PlanCatalog("standard", [PlanConfig("standard", "Standard")])
     raw = json.loads(p.read_text(encoding="utf-8"))
@@ -108,6 +109,6 @@ def load_plan_catalog(path: Path | str = DEFAULT_PLANS_CONFIG) -> PlanCatalog:
     return PlanCatalog(default if default in ids else ids[0], plans)
 
 
-def save_plan_catalog(catalog: PlanCatalog, path: Path | str = DEFAULT_PLANS_CONFIG) -> None:
+def save_plan_catalog(catalog: PlanCatalog, path: Path | str | None = None) -> None:
     payload = {"default": catalog.default, "plans": [p.to_dict() for p in catalog.plans]}
-    Path(path).write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    Path(path or data_file("training_plans.json")).write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")

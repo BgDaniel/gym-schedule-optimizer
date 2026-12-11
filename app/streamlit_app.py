@@ -22,6 +22,7 @@ from __future__ import annotations
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
+import os
 import shutil
 from dataclasses import replace
 import sys
@@ -35,10 +36,11 @@ import streamlit.components.v1 as components
 
 from gym_schedule.exercise import Exercise, load_exercises, save_exercises
 from gym_schedule.muscle_admin import delete_muscle_group, save_muscle_group, users_of
-from gym_schedule.muscles import MUSCLE_GROUPS, display_name, load_muscle_groups
+from gym_schedule.muscles import MUSCLE_GROUPS, display_name
 from gym_schedule.optimizer import PlanningError, capacity
 from gym_schedule.plan_config import PlanCatalog, PlanConfig, load_plan_catalog, save_plan_catalog
-from gym_schedule.planner import DEFAULT_PLANS, DayPlan, Planner, WeekPlan, monday
+from gym_schedule.paths import data_file, set_resolver, user_data_dir
+from gym_schedule.planner import DayPlan, Planner, WeekPlan, monday
 from gym_schedule.settings import Settings, load_settings, save_settings
 from gym_schedule.training_log import TrainingLog
 
@@ -90,7 +92,6 @@ CSS = """
 
 
 def _header(kicker: str, title: str, subtitle: str) -> None:
-    st.markdown(CSS, unsafe_allow_html=True)
     st.markdown(f'<div class="page-kicker">{kicker}</div>', unsafe_allow_html=True)
     st.title(title)
     st.markdown(f'<div class="page-subtitle">{subtitle}</div>', unsafe_allow_html=True)
@@ -988,7 +989,7 @@ def plans_page() -> None:
             rest = [p for p in catalog.plans if p.id != pid]
             default = catalog.default if catalog.default != pid else rest[0].id
             save_plan_catalog(PlanCatalog(default, rest))
-            shutil.rmtree(DEFAULT_PLANS / pid, ignore_errors=True)
+            shutil.rmtree(data_file("plans") / pid, ignore_errors=True)
             if st.session_state.get("plan_id") == pid:
                 del st.session_state["plan_id"]
             del st.session_state["plans_edit"]
@@ -1075,10 +1076,71 @@ def settings_page() -> None:
             "[SportRxiv](https://sportrxiv.org/index.php/server/preprint/download/537/1148/1071)")
 
 
+# ------------------------------------------------------------------ accounts
+
+
+def _session_data_dir() -> str | None:
+    """Data folder of the logged-in user of this Streamlit session (None = the repository's data/)."""
+    try:
+        return st.session_state.get("data_dir")
+    except Exception:          # outside a Streamlit run
+        return None
+
+
+set_resolver(_session_data_dir)
+
+
+def _auth_configured() -> bool:
+    try:
+        return "auth" in st.secrets
+    except Exception:          # no secrets.toml
+        return False
+
+
+def _login_page() -> None:
+    _, mid, _ = st.columns([1, 1.4, 1])
+    with mid:
+        st.markdown('<div class="page-kicker">Gym Planner</div>', unsafe_allow_html=True)
+        st.title("Your training plan")
+        st.markdown("Daily sessions optimised over the week – balanced muscle groups, recovery and rest days. "
+                    "Log in, or create an account on the next page.")
+        st.button("Log in / create account", type="primary", icon=":material/login:", width="stretch",
+                  on_click=st.login)
+        st.caption("Each account has its own exercises, training plans and training log.")
+
+
+def _login_gate() -> bool:
+    """Choose the data folder of this session. False: not logged in, the login page is shown.
+
+    Without an [auth] section in .streamlit/secrets.toml (local use) the app runs without accounts on
+    data/. GYM_DEV_USER=<name> simulates a logged-in user locally (own folder, no login).
+    """
+    dev = os.environ.get("GYM_DEV_USER")
+    if dev:
+        st.session_state.data_dir = str(user_data_dir(dev))
+        label = f"{dev} (dev)"
+    elif _auth_configured():
+        if not st.user.is_logged_in:
+            _login_page()
+            return False
+        st.session_state.data_dir = str(user_data_dir(str(st.user.get("sub"))))
+        label = st.user.get("email") or st.user.get("name") or "logged in"
+    else:
+        st.session_state.pop("data_dir", None)
+        return True
+    with st.sidebar:
+        st.caption(f"Signed in as **{label}**")
+        if not dev:
+            st.button("Log out", icon=":material/logout:", on_click=st.logout)
+    return True
+
+
 def main() -> None:
-    load_muscle_groups()            # pick up changes made to data/muscle_groups.json
     st.set_page_config(page_title="Gym Planner", page_icon=":material/fitness_center:", layout="wide")
     st.logo(str(Path(__file__).with_name("logo.svg")), size="large")
+    st.markdown(CSS, unsafe_allow_html=True)
+    if not _login_gate():
+        st.stop()
     with st.sidebar:
         st.caption("Daily training plan – optimised over the week (MILP)")
     nav = st.navigation({

@@ -7,8 +7,9 @@ from dataclasses import asdict, dataclass, field, fields, replace
 from pathlib import Path
 
 from gym_schedule.muscles import MUSCLE_GROUPS
+from gym_schedule.paths import REPO_DATA, data_file
 
-DEFAULT_EXERCISES = Path(__file__).resolve().parent.parent / "data" / "exercises.json"
+DEFAULT_EXERCISES = REPO_DATA / "exercises.json"      # the template; the current file: data_file(...)
 
 KINDS = ("warmup", "main")
 
@@ -118,8 +119,8 @@ class Exercise:
         return cls(**{k: v for k, v in data.items() if k in known})
 
 
-def load_exercises(path: Path | str = DEFAULT_EXERCISES) -> list[Exercise]:
-    raw = json.loads(Path(path).read_text(encoding="utf-8"))
+def load_exercises(path: Path | str | None = None) -> list[Exercise]:
+    raw = json.loads(Path(path or data_file("exercises.json")).read_text(encoding="utf-8"))
     items = raw["exercises"] if isinstance(raw, dict) else raw
     exercises = [Exercise.from_dict(d) for d in items]
     ids = [e.id for e in exercises]
@@ -129,6 +130,6 @@ def load_exercises(path: Path | str = DEFAULT_EXERCISES) -> list[Exercise]:
     return exercises
 
 
-def save_exercises(exercises: list[Exercise], path: Path | str = DEFAULT_EXERCISES) -> None:
+def save_exercises(exercises: list[Exercise], path: Path | str | None = None) -> None:
     payload = {"exercises": [e.to_dict() for e in exercises]}
-    Path(path).write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    Path(path or data_file("exercises.json")).write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")

@@ -1,0 +1,13 @@
+.git
+.venv
+.vscode
+.idea
+.run
+.pytest_cache
+**/__pycache__
+.env
+.streamlit/secrets.toml
+deploy/secrets.toml
+data/plans
+data/users
+data/training_log.sqlite

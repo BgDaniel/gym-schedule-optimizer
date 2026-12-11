@@ -12,7 +12,9 @@ from contextlib import closing
 from datetime import date, datetime
 from pathlib import Path
 
-DEFAULT_LOG = Path(__file__).resolve().parent.parent / "data" / "training_log.sqlite"
+from gym_schedule.paths import REPO_DATA, data_file
+
+DEFAULT_LOG = REPO_DATA / "training_log.sqlite"        # local default; the current file: data_file(...)
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS workouts (
@@ -48,8 +50,8 @@ def _now() -> datetime:
 
 
 class TrainingLog:
-    def __init__(self, path: Path | str = DEFAULT_LOG):
-        self.path = Path(path)
+    def __init__(self, path: Path | str | None = None):
+        self.path = Path(path or data_file("training_log.sqlite"))
         self.path.parent.mkdir(parents=True, exist_ok=True)
         with closing(self._conn()) as con:
             con.executescript(SCHEMA)

@@ -9,8 +9,9 @@ from datetime import date
 from pathlib import Path
 
 from gym_schedule.muscles import BALANCED_GROUPS, DEFAULT_RECOVERY_HOURS
+from gym_schedule.paths import REPO_DATA, data_file
 
-DEFAULT_SETTINGS = Path(__file__).resolve().parent.parent / "data" / "settings.json"
+DEFAULT_SETTINGS = REPO_DATA / "settings.json"        # the template; the current file: data_file(...)
 
 
 @dataclass
@@ -56,12 +57,12 @@ class Settings:
         return hashlib.sha1(json.dumps(self.to_dict(), sort_keys=True).encode()).hexdigest()[:12]
 
 
-def load_settings(path: Path | str = DEFAULT_SETTINGS) -> Settings:
-    p = Path(path)
+def load_settings(path: Path | str | None = None) -> Settings:
+    p = Path(path or data_file("settings.json"))
     if not p.exists():
         return Settings()
     return Settings.from_dict(json.loads(p.read_text(encoding="utf-8")))
 
 
-def save_settings(settings: Settings, path: Path | str = DEFAULT_SETTINGS) -> None:
-    Path(path).write_text(json.dumps(settings.to_dict(), indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+def save_settings(settings: Settings, path: Path | str | None = None) -> None:
+    Path(path or data_file("settings.json")).write_text(json.dumps(settings.to_dict(), indent=2, ensure_ascii=False) + "\n", encoding="utf-8")

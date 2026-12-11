@@ -21,6 +21,9 @@ Immer aus dem Projektordner starten, damit `.streamlit/config.toml` (Theme) gefu
 Breakpoints in `app/` und `gym_schedule/` greifen; die App lädt bei jedem Speichern neu.
 Eine Woche ohne App planen: `scripts/plan_week.py [datum] [plan_id]`.
 
+**Online mit Konten für Freunde (AWS):** siehe [docs/AWS_DEPLOY.md](docs/AWS_DEPLOY.md) – Lightsail-Server
+mit Docker, HTTPS über Caddy, Login über Amazon Cognito; jedes Konto hat eigene Daten.
+
 ## Seiten
 
 * **Heute:** Plan wählen, Datum und Training des Tages (Aufwärmen + Übungen in Reihenfolge, Sätze, Gewicht, Dauer),

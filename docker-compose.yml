@@ -1,0 +1,27 @@
+# Gym Planner on one server: the app behind Caddy (HTTPS with a free Let's Encrypt certificate).
+# Needs a .env file with DOMAIN=... and deploy/secrets.toml (login), see docs/AWS_DEPLOY.md.
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    volumes:
+      - ./deploy/secrets.toml:/app/.streamlit/secrets.toml:ro
+      - gym-data:/data                       # accounts' exercises, plans and training logs
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on: [app]
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMAIN: ${DOMAIN:?set DOMAIN in .env}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+
+volumes:
+  gym-data:
+  caddy-data:
+  caddy-config:

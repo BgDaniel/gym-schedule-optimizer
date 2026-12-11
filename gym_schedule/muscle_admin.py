@@ -6,10 +6,10 @@ import re
 from dataclasses import replace
 from pathlib import Path
 
-from gym_schedule.exercise import DEFAULT_EXERCISES, load_exercises, save_exercises
-from gym_schedule.muscles import DEFAULT_MUSCLE_GROUPS, MUSCLE_GROUPS, load_muscle_groups, save_muscle_groups
-from gym_schedule.plan_config import DEFAULT_PLANS_CONFIG, PlanCatalog, load_plan_catalog, save_plan_catalog
-from gym_schedule.settings import DEFAULT_SETTINGS, load_settings, save_settings
+from gym_schedule.exercise import load_exercises, save_exercises
+from gym_schedule.muscles import load_muscle_groups, save_muscle_groups
+from gym_schedule.plan_config import PlanCatalog, load_plan_catalog, save_plan_catalog
+from gym_schedule.settings import load_settings, save_settings
 
 
 def _key(name: str) -> str:
@@ -17,8 +17,8 @@ def _key(name: str) -> str:
 
 
 def save_muscle_group(key: str | None, name: str, balanced: bool, recovery_hours: int, *,
-                      groups_path: Path | str = DEFAULT_MUSCLE_GROUPS,
-                      settings_path: Path | str = DEFAULT_SETTINGS) -> str:
+                      groups_path: Path | str | None = None,
+                      settings_path: Path | str | None = None) -> str:
     """Create (key None) or change a muscle group. Returns its key.
 
     balanced: the weekly volume of the group is balanced towards the target (it then has a target and a
@@ -54,7 +54,7 @@ def save_muscle_group(key: str | None, name: str, balanced: bool, recovery_hours
     return key
 
 
-def users_of(key: str, exercises_path: Path | str = DEFAULT_EXERCISES) -> tuple[list[str], list[str]]:
+def users_of(key: str, exercises_path: Path | str | None = None) -> tuple[list[str], list[str]]:
     """Names of the exercises that would lose their only primary muscle, and of the other users."""
     only, other = [], []
     for e in load_exercises(exercises_path):
@@ -65,10 +65,10 @@ def users_of(key: str, exercises_path: Path | str = DEFAULT_EXERCISES) -> tuple[
     return only, other
 
 
-def delete_muscle_group(key: str, *, groups_path: Path | str = DEFAULT_MUSCLE_GROUPS,
-                        settings_path: Path | str = DEFAULT_SETTINGS,
-                        exercises_path: Path | str = DEFAULT_EXERCISES,
-                        plans_config_path: Path | str = DEFAULT_PLANS_CONFIG) -> None:
+def delete_muscle_group(key: str, *, groups_path: Path | str | None = None,
+                        settings_path: Path | str | None = None,
+                        exercises_path: Path | str | None = None,
+                        plans_config_path: Path | str | None = None) -> None:
     """Delete a muscle group and remove it from exercises, settings and training plans.
 
     Refused while an exercise has it as its only primary muscle (that exercise would train nothing).
@@ -87,8 +87,8 @@ def delete_muscle_group(key: str, *, groups_path: Path | str = DEFAULT_MUSCLE_GR
     changed = [replace(e, primary=[m for m in e.primary if m != key], secondary=[m for m in e.secondary if m != key])
                for e in exercises]
     del groups[key]
-    save_muscle_groups(groups, groups_path)       # before saving the exercises, whose check uses MUSCLE_GROUPS
     save_exercises(changed, exercises_path)
+    save_muscle_groups(groups, groups_path)
 
     s = load_settings(settings_path)
     s.balanced_groups = [m for m in s.balanced_groups if m != key]
@@ -101,4 +101,4 @@ def delete_muscle_group(key: str, *, groups_path: Path | str = DEFAULT_MUSCLE_GR
     save_plan_catalog(PlanCatalog(cat.default, plans), plans_config_path)
 
 
-__all__ = ["MUSCLE_GROUPS", "delete_muscle_group", "save_muscle_group", "users_of"]
+__all__ = ["delete_muscle_group", "save_muscle_group", "users_of"]

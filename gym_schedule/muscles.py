@@ -26,9 +26,10 @@ Baz-Valle et al., J Hum Kinet 2022 with 12-20 sets as "moderate").
 from __future__ import annotations
 
 import json
+from collections.abc import Iterator, Mapping
 from pathlib import Path
 
-DEFAULT_MUSCLE_GROUPS = Path(__file__).resolve().parent.parent / "data" / "muscle_groups.json"
+DEFAULT_MUSCLE_GROUPS = Path(__file__).resolve().parent.parent / "data" / "muscle_groups.json"   # template
 
 # key -> display name (built-in list; data/muscle_groups.json replaces it when present)
 BUILTIN_MUSCLE_GROUPS: dict[str, str] = {
@@ -77,31 +78,55 @@ DEFAULT_RECOVERY_HOURS: dict[str, int] = {
 }
 
 
-# The current muscle groups. Kept as one dict object (updated in place) so every module that imported it
-# sees changes made in the app.
-MUSCLE_GROUPS: dict[str, str] = dict(BUILTIN_MUSCLE_GROUPS)
+class _CurrentMuscleGroups(Mapping):
+    """Read-only view of the muscle groups in the current data folder (data/muscle_groups.json, or the
+    logged-in user's copy); re-read when the file changes."""
+
+    def current(self) -> dict[str, str]:
+        from gym_schedule.paths import data_file          # late import: paths must not import muscles
+        return load_muscle_groups(data_file("muscle_groups.json"))
+
+    def __getitem__(self, key: str) -> str:
+        return self.current()[key]
+
+    def __iter__(self) -> Iterator[str]:
+        return iter(self.current())
+
+    def __len__(self) -> int:
+        return len(self.current())
 
 
-def load_muscle_groups(path: Path | str = DEFAULT_MUSCLE_GROUPS) -> dict[str, str]:
-    """Read data/muscle_groups.json into MUSCLE_GROUPS (built-in list if the file is missing)."""
+_CACHE: dict[Path, tuple[float, dict[str, str]]] = {}
+
+
+def load_muscle_groups(path: Path | str | None = None) -> dict[str, str]:
+    """Muscle groups of a file (default: the current data folder); the built-in list if it is missing."""
+    if path is None:
+        from gym_schedule.paths import data_file
+        path = data_file("muscle_groups.json")
     p = Path(path)
-    groups = dict(BUILTIN_MUSCLE_GROUPS)
-    if p.exists():
+    if not p.exists():
+        return dict(BUILTIN_MUSCLE_GROUPS)
+    mtime = p.stat().st_mtime
+    hit = _CACHE.get(p)
+    if hit is None or hit[0] != mtime:
         groups = {g["id"]: g["name"] for g in json.loads(p.read_text(encoding="utf-8"))["muscle_groups"]}
-    MUSCLE_GROUPS.clear()
-    MUSCLE_GROUPS.update(groups)
-    return MUSCLE_GROUPS
+        _CACHE[p] = hit = (mtime, groups)
+    return dict(hit[1])
 
 
-def save_muscle_groups(groups: dict[str, str], path: Path | str = DEFAULT_MUSCLE_GROUPS) -> None:
+def save_muscle_groups(groups: dict[str, str], path: Path | str | None = None) -> None:
+    if path is None:
+        from gym_schedule.paths import data_file
+        path = data_file("muscle_groups.json")
     data = {"muscle_groups": [{"id": k, "name": v} for k, v in groups.items()]}
     Path(path).write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    MUSCLE_GROUPS.clear()
-    MUSCLE_GROUPS.update(groups)
+    _CACHE.pop(Path(path), None)
+
+
+# The muscle groups of the current data folder (per user in the hosted app).
+MUSCLE_GROUPS: Mapping[str, str] = _CurrentMuscleGroups()
 
 
 def display_name(key: str) -> str:
     return MUSCLE_GROUPS.get(key, key)
-
-
-load_muscle_groups()
