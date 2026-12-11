@@ -22,8 +22,8 @@ class Settings:
     min_training_days: int = 3
     max_consecutive_days: int = 3            # then a rest day is forced
     available_weekdays: list[int] = field(default_factory=lambda: [0, 1, 2, 3, 4, 5, 6])  # 0 = Monday
-    weekly_target_sets: float = 16.0         # weighted sets per balanced muscle group and week (advanced: 12-20+)
-    weekly_max_sets: float = 20.0            # above this the model is penalised
+    weekly_target_sets: float = 18.0         # weighted sets per balanced muscle group and week (advanced: 12-20+)
+    weekly_max_sets: float = 22.0            # above this the model is penalised
     session_max_sets: float = 11.0           # weighted sets per muscle group in one session (plateau ~11)
     secondary_weight: float = 0.5            # a set counts this much for a secondary muscle
     coverage_weeks: int = 2                  # every exercise (group) at least once within this many weeks
