@@ -21,6 +21,9 @@ Immer aus dem Projektordner starten, damit `.streamlit/config.toml` (Theme) gefu
 `--server.runOnSave` lädt die App bei jedem Speichern neu. Weitere Konfigurationen in `.vscode/launch.json`:
 App fürs Handy im WLAN, eine Woche ohne App planen (`scripts/plan_week.py`) und die Tests.
 
+**Debuggen in PyCharm:** Die Run-Konfigurationen „Streamlit: Gym Planner“ und „Plan one week (optimizer)“ liegen
+in `.run/` und erscheinen oben rechts in der Auswahl; Interpreter `.venv` wählen, dann den Käfer-Knopf (Debug) drücken.
+
 ## Seiten
 
 * **Heute:** Plan wählen, Datum und Training des Tages (Aufwärmen + Übungen in Reihenfolge, Sätze, Gewicht, Dauer),
