@@ -1,6 +1,6 @@
 {
   // Run / debug configurations for VS Code (Run and Debug panel, F5).
-  // Needs the Python extension and an interpreter with the dependencies (poetry install --with app).
+  // Needs the Python extension and an interpreter with the dependencies (poetry install).
   "version": "0.2.0",
   "configurations": [
     {

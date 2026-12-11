@@ -9,7 +9,7 @@ Muskelgruppe und Pausentage. Die App hat dieselbe Optik wie die BESS-Valuation-A
 
 ```bash
 poetry config virtualenvs.in-project true   # einmalig: venv als .venv im Projektordner
-poetry install --with app                    # legt .venv an und installiert alles
+poetry install                               # legt .venv an und installiert alles (inkl. Streamlit)
 poetry run streamlit run app/streamlit_app.py
 ```
 
