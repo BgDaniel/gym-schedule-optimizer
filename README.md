@@ -16,13 +16,10 @@ poetry run streamlit run app/streamlit_app.py
 Ohne Poetry: `pip install pandas "pulp<4" highspy streamlit` und `streamlit run app/streamlit_app.py`.
 Immer aus dem Projektordner starten, damit `.streamlit/config.toml` (Theme) gefunden wird.
 
-**Debuggen in VS Code:** Interpreter `.venv` wählen (Python: Select Interpreter), dann im Run-and-Debug-Panel
-„Streamlit: Gym Planner (debug)“ starten (F5). Breakpoints in `app/` und `gym_schedule/` greifen; mit
-`--server.runOnSave` lädt die App bei jedem Speichern neu. Weitere Konfigurationen in `.vscode/launch.json`:
-App fürs Handy im WLAN, eine Woche ohne App planen (`scripts/plan_week.py`) und die Tests.
-
-**Debuggen in PyCharm:** Die Run-Konfigurationen „Streamlit: Gym Planner“ und „Plan one week (optimizer)“ liegen
-in `.run/` und erscheinen oben rechts in der Auswahl; Interpreter `.venv` wählen, dann den Käfer-Knopf (Debug) drücken.
+**Starten/Debuggen aus der IDE:** `run_app.py` im Projektordner direkt ausführen bzw. debuggen
+(PyCharm: Rechtsklick auf `run_app.py` → Debug; Arbeitsverzeichnis = Projektordner, Interpreter `.venv`).
+Breakpoints in `app/` und `gym_schedule/` greifen; die App lädt bei jedem Speichern neu.
+Eine Woche ohne App planen: `scripts/plan_week.py [datum] [plan_id]`.
 
 ## Seiten
 
