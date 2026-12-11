@@ -8,11 +8,18 @@ Muskelgruppe und Pausentage. Die App hat dieselbe Optik wie die BESS-Valuation-A
 ## Start
 
 ```bash
-poetry install --with app
+poetry config virtualenvs.in-project true   # einmalig: venv als .venv im Projektordner
+poetry install --with app                    # legt .venv an und installiert alles
 poetry run streamlit run app/streamlit_app.py
 ```
 
-Ohne Poetry: `pip install pandas "pulp<4" streamlit` und `streamlit run app/streamlit_app.py`.
+Ohne Poetry: `pip install pandas "pulp<4" highspy streamlit` und `streamlit run app/streamlit_app.py`.
+Immer aus dem Projektordner starten, damit `.streamlit/config.toml` (Theme) gefunden wird.
+
+**Debuggen in VS Code:** Interpreter `.venv` wählen (Python: Select Interpreter), dann im Run-and-Debug-Panel
+„Streamlit: Gym Planner (debug)“ starten (F5). Breakpoints in `app/` und `gym_schedule/` greifen; mit
+`--server.runOnSave` lädt die App bei jedem Speichern neu. Weitere Konfigurationen in `.vscode/launch.json`:
+App fürs Handy im WLAN, eine Woche ohne App planen (`scripts/plan_week.py`) und die Tests.
 
 ## Seiten
 
