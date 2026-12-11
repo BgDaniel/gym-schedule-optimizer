@@ -23,6 +23,7 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 
 import shutil
+from dataclasses import replace
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))  # run without installing the package
@@ -845,6 +846,82 @@ def muscles_page() -> None:
 # ------------------------------------------------------------------ page: training plans
 
 
+def _plan_form_fields(plan: PlanConfig, is_default: bool, key: str, columns=(2, 1, 1)) -> dict:
+    """Input fields of a training plan, pre-filled from ``plan``. Returns the entered values."""
+    global_target = load_settings().weekly_target_sets
+    a, b, c = st.columns(list(columns), gap="large")
+    v = {"name": a.text_input("Name", plan.name, key=f"{key}_name"),
+         "description": a.text_area("Description", plan.description, key=f"{key}_desc", height=90),
+         "max_session_minutes": b.number_input("Max. exercise time per session [min]", 20, 240,
+                                               plan.max_session_minutes, 5, key=f"{key}_max",
+                                               help="without the warm-up – it comes on top"),
+         "max_warmup_minutes": b.number_input("Warm-up [min]", 0, 60, plan.max_warmup_minutes, 1,
+                                              key=f"{key}_warm",
+                                              help="longer warm-ups are shortened to this length"),
+         "weekly_target_sets": b.number_input("Sets per muscle group and week", 1.0, 40.0,
+                                              float(plan.weekly_target_sets or global_target), 1.0,
+                                              key=f"{key}_target",
+                                              help=f"weekly target per muscle group (× muscle weight); global "
+                                                   f"default {global_target:g}")}
+    focus_on = c.toggle("Focus: limit muscle groups per day", plan.max_muscle_groups_per_day is not None,
+                        key=f"{key}_focus_on")
+    focus = c.number_input("Max. primary muscle groups per day", 1, 12, plan.max_muscle_groups_per_day or 3,
+                           key=f"{key}_focus")
+    days = c.slider("Training days per week", 1, 7, (plan.min_training_days, plan.max_training_days),
+                    key=f"{key}_days", help="the other days are rest days")
+    v["make_default"] = c.toggle("Use as default plan", is_default, key=f"{key}_default")
+    st.markdown("**Muscle group weights** – 1 = normal, 1.15 = a bit more volume, 0 = not balanced")
+    weights = pd.DataFrame([{"key": m, "Muscle group": display_name(m), "Weight": plan.weight(m)}
+                            for m in load_settings().balanced_groups])
+    w_ed = st.data_editor(weights, hide_index=True, width="stretch", disabled=["key", "Muscle group"],
+                          key=f"{key}_weights",
+                          column_config={"key": None, "Weight": st.column_config.NumberColumn(
+                              min_value=0.0, max_value=3.0, step=0.05, format="%.2f")})
+    v["muscle_weights"] = {r["key"]: float(r["Weight"]) for r in w_ed.to_dict("records")}
+    v["max_muscle_groups_per_day"] = int(focus) if focus_on else None
+    v["min_training_days"], v["max_training_days"] = int(days[0]), int(days[1])
+    v["max_session_minutes"], v["max_warmup_minutes"] = int(v["max_session_minutes"]), int(v["max_warmup_minutes"])
+    # keep "no own target" if the global default was left unchanged
+    if plan.weekly_target_sets is None and float(v["weekly_target_sets"]) == global_target:
+        v["weekly_target_sets"] = None
+    return v
+
+
+def _plan_from_values(pid: str, v: dict) -> PlanConfig:
+    return PlanConfig(pid, v["name"].strip() or pid, v["max_session_minutes"], v["max_warmup_minutes"],
+                      v["muscle_weights"], v["max_muscle_groups_per_day"], v["min_training_days"],
+                      v["max_training_days"], v["description"].strip(), v["weekly_target_sets"])
+
+
+@st.dialog("New training plan", width="large")
+def _new_plan_dialog(template_id: str) -> None:
+    catalog = load_plan_catalog()
+    template = catalog.get(template_id)
+    st.caption(f"Pre-filled with the values of **{template.name}** – change what you like.")
+    with st.form("new_plan_form", border=False):
+        v = _plan_form_fields(replace(template, name=f"{template.name} (copy)"), False, "newplan",
+                              columns=(1.4, 1, 1))
+        ok, cancel = st.columns(2)
+        create = ok.form_submit_button("Create plan", type="primary", icon=":material/add:", width="stretch")
+        stop = cancel.form_submit_button("Cancel", width="stretch")
+    if stop:
+        st.rerun()
+    if create:
+        base = _slug(v["name"]) or "plan"
+        pid, n = base, 2
+        while pid in catalog.ids():
+            pid, n = f"{base}_{n}", n + 1
+        try:
+            new = _plan_from_values(pid, v)
+        except ValueError as exc:
+            st.error(f"Not created: {exc}")
+            return
+        save_plan_catalog(PlanCatalog(pid if v["make_default"] else catalog.default, catalog.plans + [new]))
+        st.session_state.plans_edit = pid
+        st.session_state.plans_msg = f"Plan \"{new.name}\" created."
+        st.rerun()
+
+
 def plans_page() -> None:
     catalog = load_plan_catalog()
     _header("Master data", "Training plans",
@@ -853,14 +930,17 @@ def plans_page() -> None:
     names = {p.id: p.name for p in catalog.plans}
     if msg := st.session_state.pop("plans_msg", None):
         st.success(msg)
-    c1, c2, c3 = st.columns([2, 1, 1], vertical_alignment="bottom")
-    pid = c1.selectbox("Edit plan", catalog.ids(), format_func=names.get,
-                       index=catalog.ids().index(catalog.default))
+    if st.session_state.get("plans_edit") not in catalog.ids():
+        st.session_state.plans_edit = catalog.default
+    c1, c2, c3, c4 = st.columns([2, 1.2, 1, 1], vertical_alignment="bottom")
+    pid = c1.selectbox("Edit plan", catalog.ids(), format_func=names.get, key="plans_edit")
     plan = catalog.get(pid)
     with c2:
         st.markdown(f'<div class="facts">Default plan: <b>{names[catalog.default]}</b></div>',
                     unsafe_allow_html=True)
-    with c3.popover("Delete plan", icon=":material/delete:", width="stretch",
+    if c3.button("New plan", type="primary", icon=":material/add:", width="stretch"):
+        _new_plan_dialog(pid)
+    with c4.popover("Delete plan", icon=":material/delete:", width="stretch",
                     disabled=len(catalog.plans) < 2,
                     help="The last remaining plan cannot be deleted." if len(catalog.plans) < 2 else None):
         st.markdown(f"Delete **{plan.name}** and its planned weeks? This cannot be undone.")
@@ -871,65 +951,22 @@ def plans_page() -> None:
             shutil.rmtree(DEFAULT_PLANS / pid, ignore_errors=True)
             if st.session_state.get("plan_id") == pid:
                 del st.session_state["plan_id"]
+            del st.session_state["plans_edit"]
             st.session_state.plans_msg = f"Plan \"{plan.name}\" deleted." + (
                 f" Default plan is now \"{names[default]}\"." if default != catalog.default else "")
             st.rerun()
 
     with st.form(f"plan_{pid}"):
-        a, b, c = st.columns([2, 1, 1], gap="large")
-        name = a.text_input("Name", plan.name)
-        desc = a.text_input("Description", plan.description)
-        max_min = b.number_input("Max. exercise time per session [min]", 20, 240, plan.max_session_minutes, 5,
-                                 help="without the warm-up – it comes on top")
-        warm = b.number_input("Warm-up [min]", 0, 60, plan.max_warmup_minutes, 1,
-                              help="longer warm-ups are shortened to this length")
-        global_target = load_settings().weekly_target_sets
-        target = b.number_input("Sets per muscle group and week", 1.0, 40.0,
-                                float(plan.weekly_target_sets or global_target), 1.0,
-                                help=f"weekly target per muscle group (× muscle weight); global default "
-                                     f"{global_target:g}")
-        focus_on = c.toggle("Focus: limit muscle groups per day", plan.max_muscle_groups_per_day is not None)
-        focus = c.number_input("Max. primary muscle groups per day", 1, 12, plan.max_muscle_groups_per_day or 3)
-        days = c.slider("Training days per week", 1, 7, (plan.min_training_days, plan.max_training_days),
-                        help="the other days are rest days")
-        make_default = c.toggle("Use as default plan", pid == catalog.default)
-        st.markdown("**Muscle group weights** – 1 = normal, 1.15 = a bit more volume, 0 = not balanced")
-        weights = pd.DataFrame([{"key": m, "Muscle group": display_name(m), "Weight": plan.weight(m)}
-                                for m in load_settings().balanced_groups])
-        w_ed = st.data_editor(weights, hide_index=True, width="stretch", disabled=["key", "Muscle group"],
-                              column_config={"key": None, "Weight": st.column_config.NumberColumn(
-                                  min_value=0.0, max_value=3.0, step=0.05, format="%.2f")})
+        v = _plan_form_fields(plan, pid == catalog.default, f"edit_{pid}")
         if st.form_submit_button("Save", type="primary", icon=":material/save:"):
             try:
-                new = PlanConfig(pid, name, int(max_min), int(warm),
-                                 {r["key"]: float(r["Weight"]) for r in w_ed.to_dict("records")},
-                                 int(focus) if focus_on else None, int(days[0]), int(days[1]), desc,
-                                 None if float(target) == global_target and plan.weekly_target_sets is None
-                                 else float(target))
+                new = _plan_from_values(pid, v)
                 plans = [new if p.id == pid else p for p in catalog.plans]
-                save_plan_catalog(PlanCatalog(pid if make_default else catalog.default, plans))
+                save_plan_catalog(PlanCatalog(pid if v["make_default"] else catalog.default, plans))
                 Planner(pid).clear_future()
                 st.success("Saved – the plan is recalculated from this week on.")
             except ValueError as exc:
                 st.error(f"Not saved: {exc}")
-
-    st.subheader("New plan")
-    with st.form("new_plan"):
-        a, b, c = st.columns([1, 2, 1])
-        new_id = a.text_input("ID", placeholder="e.g. upper_body")
-        new_name = b.text_input("Name", placeholder="e.g. Upper body focus")
-        c.markdown("<br>", unsafe_allow_html=True)
-        if c.form_submit_button("Create as copy", icon=":material/add:"):
-            try:
-                if new_id in catalog.ids():
-                    raise ValueError("ID already exists.")
-                copy = PlanConfig.from_dict({**plan.to_dict(), "id": new_id.strip(), "name": new_name or new_id})
-                save_plan_catalog(PlanCatalog(catalog.default, catalog.plans + [copy]))
-                st.session_state.plans_msg = (f"Plan \"{copy.name}\" created as a copy of \"{plan.name}\" – "
-                                              "select it above to edit it.")
-                st.rerun()
-            except ValueError as exc:
-                st.error(f"Not created: {exc}")
 
 
 # ------------------------------------------------------------------ page: settings
