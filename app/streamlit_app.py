@@ -125,6 +125,26 @@ def _get_week(planner: Planner, week_start: date) -> WeekPlan | None:
         return None
 
 
+def _replan_button(planner: Planner, week_start: date, container=st) -> None:
+    """Button: optimise the rest of the week again (days already past, and today once trained, stay)."""
+    today = date.today()
+    past = week_start + timedelta(days=7) <= monday(today)
+    keep_today = bool(TrainingLog().workouts_on(today))
+    kept = ("the days before today" + (" and today's logged workout" if keep_today else "")
+            if week_start <= today else "nothing – the whole week is open")
+    if container.button("Re-optimise", icon=":material/autorenew:", width="stretch", disabled=past,
+                        key=f"replan_{week_start.isoformat()}",
+                        help="Past weeks stay as they were." if past else
+                        f"Plan this week again with another variant. Kept: {kept}. Later weeks are re-planned "
+                        "on top of it."):
+        try:
+            with st.spinner("Re-optimising the week …"):
+                planner.replan(week_start, keep_today=keep_today)
+            st.toast("Week re-optimised.", icon=":material/autorenew:")
+        except PlanningError as exc:
+            st.error(str(exc))
+
+
 def _day_rows(planner: Planner, day: DayPlan) -> pd.DataFrame:
     tr = planner.settings.transition_s
     rows = []
@@ -235,6 +255,8 @@ def today_page() -> None:
         st.session_state.day = date.today() if days is None else st.session_state.day + timedelta(days=days)
 
     d: date = st.session_state.day
+    c1, c2, c3, c5, c4 = st.columns([1, 1, 1, 1.5, 3])
+    _replan_button(planner, monday(d), c5)
     week = _get_week(planner, monday(d))
     if week is None:
         return
@@ -244,7 +266,6 @@ def today_page() -> None:
             f"{planner.plan.name} · max. {planner.settings.max_session_minutes} min of exercises per session, warm-up "
             f"(up to {planner.settings.max_warmup_minutes} min) on top · choose the weight so that each set ends inside the rep "
             f"range with the given reps in reserve")
-    c1, c2, c3, _, c4 = st.columns([1, 1, 1, 1.5, 3])
     _plan_selector(planner, c4)
     c1.button("Previous", icon=":material/chevron_left:", width="stretch", on_click=shift, args=(-1,))
     c2.button("Today", width="stretch", on_click=shift, args=(None,))
@@ -464,10 +485,11 @@ def _training_dialog(d: date) -> None:
 
 def week_page() -> None:
     planner = _planner()
-    c1, c2 = st.columns([1, 1])
+    c1, c3, c2 = st.columns([1, 0.6, 1])
     pick = c1.date_input("Week", value=date.today(), format="DD.MM.YYYY", label_visibility="collapsed")
     _plan_selector(planner, c2)
     ws = monday(pick)
+    _replan_button(planner, ws, c3)
     week = _get_week(planner, ws)
     if week is None:
         return

@@ -5,6 +5,8 @@ as history: recovery and consecutive training days across the weekend, the muscl
 the last ``balance_window_weeks`` weeks, and variety against the last two weeks. Solved weeks are cached
 per training plan in data/plans/<plan id>/. A cached week is reused while exercises, settings and plan
 configuration are unchanged; past weeks are never re-planned, so the history stays what was shown.
+When the current week has to be re-planned (changed settings, or ``replan``), its days before today
+are kept and only the rest of the week is optimised again.
 """
 
 from __future__ import annotations
@@ -17,7 +19,7 @@ from datetime import date, timedelta
 from pathlib import Path
 
 from gym_schedule.exercise import DEFAULT_EXERCISES, Exercise, load_exercises
-from gym_schedule.optimizer import solve_week
+from gym_schedule.optimizer import PlanningError, solve_week
 from gym_schedule.plan_config import DEFAULT_PLANS_CONFIG, PlanConfig, load_plan_catalog
 from gym_schedule.settings import DEFAULT_SETTINGS, Settings, load_settings
 
@@ -48,6 +50,7 @@ class WeekPlan:
     days: list[DayPlan]
     volume: dict[str, float]
     status: str
+    variant: int = 0               # raised by Planner.replan: another seed for an alternative plan
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -55,7 +58,7 @@ class WeekPlan:
     @classmethod
     def from_dict(cls, data: dict) -> "WeekPlan":
         return cls(data["week_start"], data["fingerprint"], [DayPlan(**d) for d in data["days"]],
-                   data["volume"], data["status"])
+                   data["volume"], data["status"], data.get("variant", 0))
 
 
 def monday(d: date) -> date:
@@ -112,16 +115,31 @@ class Planner:
         cached = self._read(week_start)
         if cached and (cached.fingerprint == self.fp or week_start + timedelta(days=7) <= monday(self.today)):
             return cached
-        anchor = monday(self.settings.anchor)
-        n_back = max(2, self.settings.balance_window_weeks - 1)
-        previous = []
-        for k in range(1, n_back + 1):
-            ws = week_start - timedelta(days=7 * k)
-            if ws < anchor:
-                break
-            previous.append(self.week(ws))
-        plan = self._solve(week_start, previous)
+        fixed = self._past_days(cached, before=self.today) if cached else {}
+        plan = self._solve(week_start, self._previous(week_start), fixed, cached.variant if cached else 0)
         self._write(plan)
+        return plan
+
+    def replan(self, week_start: date, keep_today: bool = False, tries: int = 6) -> WeekPlan:
+        """Optimise the week again with another random variant, keeping the days already past
+        (and today, if ``keep_today``). Later cached weeks are dropped, they build on this one."""
+        week_start = monday(week_start)
+        if week_start + timedelta(days=7) <= monday(self.today):
+            raise PlanningError("Past weeks are not re-planned.")
+        current = self.week(week_start)
+        cutoff = self.today + timedelta(days=1) if keep_today else self.today
+        fixed = self._past_days(current, before=cutoff)
+        previous = self._previous(week_start)
+        plan = current
+        for k in range(1, tries + 1):            # first variant whose open days differ from the current plan
+            plan = self._solve(week_start, previous, fixed, current.variant + k)
+            if any(sorted(a.exercises) != sorted(b.exercises)
+                   for i, (a, b) in enumerate(zip(plan.days, current.days)) if i not in fixed):
+                break
+        self._write(plan)
+        for p in self.plans_dir.glob("*.json"):
+            if date.fromisoformat(p.stem) > week_start:
+                p.unlink()
         return plan
 
     def day_load(self, day: DayPlan) -> dict[str, float]:
@@ -177,7 +195,24 @@ class Planner:
 
     # ------------------------------------------------------------------ internals
 
-    def _solve(self, week_start: date, previous: list[WeekPlan]) -> WeekPlan:
+    def _previous(self, week_start: date) -> list[WeekPlan]:
+        anchor = monday(self.settings.anchor)
+        n_back = max(2, self.settings.balance_window_weeks - 1)
+        previous = []
+        for k in range(1, n_back + 1):
+            ws = week_start - timedelta(days=7 * k)
+            if ws < anchor:
+                break
+            previous.append(self.week(ws))
+        return previous
+
+    @staticmethod
+    def _past_days(week: WeekPlan, before: date) -> dict[int, DayPlan]:
+        return {k: day for k, day in enumerate(week.days) if date.fromisoformat(day.date) < before}
+
+    def _solve(self, week_start: date, previous: list[WeekPlan], fixed: dict[int, DayPlan] | None = None,
+               variant: int = 0) -> WeekPlan:
+        fixed = {k: day for k, day in (fixed or {}).items() if all(i in self.by_id for i in day.exercises)}
         weeks_ids = [[[i for i in day.exercises if i in self.by_id] for day in w.days] for w in previous]
         history = weeks_ids[0] if weeks_ids else []
         window = previous[: max(0, self.settings.balance_window_weeks - 1)]
@@ -185,9 +220,10 @@ class Planner:
         for w in window:
             for m, v in w.volume.items():
                 prior[m] = prior.get(m, 0.0) + v
-        seed = self.settings.seed * 100_003 + week_start.toordinal() + sum(map(ord, self.plan.id))
+        seed = self.settings.seed * 100_003 + week_start.toordinal() + sum(map(ord, self.plan.id)) + 7919 * variant
         sol = solve_week(self.exercises, self.settings, seed, history=history, previous_weeks=weeks_ids,
-                         prior_volume=prior, prior_weeks=len(window))
+                         prior_volume=prior, prior_weeks=len(window),
+                         fixed={k: day.exercises for k, day in fixed.items()})
 
         warmups = [e.id for e in self.exercises if e.kind == "warmup" and e.enabled]
         last_warmup = next((d.warmup for w in previous[:1] for d in reversed(w.days) if d.warmup), None)
@@ -198,6 +234,12 @@ class Planner:
         cap = self.settings.max_warmup_minutes * 60
         for k, ids in enumerate(sol.days):
             d = week_start + timedelta(days=k)
+            old = fixed.get(k)
+            if old is not None and sorted(old.exercises) == sorted(ids):     # kept day: unchanged
+                days.append(old)
+                if old.warmup in warmups:
+                    w_idx = warmups.index(old.warmup) + 1
+                continue
             if not ids:
                 days.append(DayPlan(d.isoformat(), None, [], 0))
                 continue
@@ -207,7 +249,7 @@ class Planner:
             ordered = order_day(ids, self.by_id, seed + k)
             dur = sum(self.by_id[i].duration_s(tr) for i in ordered)      # exercise time, warm-up separate
             days.append(DayPlan(d.isoformat(), warm, ordered, dur, warm_s))
-        return WeekPlan(week_start.isoformat(), self.fp, days, sol.volume, sol.status)
+        return WeekPlan(week_start.isoformat(), self.fp, days, sol.volume, sol.status, variant)
 
     def _path(self, week_start: date) -> Path:
         return self.plans_dir / f"{week_start.isoformat()}.json"

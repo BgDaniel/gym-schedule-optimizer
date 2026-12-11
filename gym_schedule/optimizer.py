@@ -98,22 +98,31 @@ def solve_week(
     previous_weeks: list[list[list[str]]] | None = None,
     prior_volume: dict[str, float] | None = None,
     prior_weeks: int = 0,
+    fixed: dict[int, list[str]] | None = None,
 ) -> WeekSolution:
     """Plan one week; every exercise group at least once if feasible, otherwise as often as possible.
 
     history: exercise ids of the days directly before the week, oldest first (recovery, rest days).
     previous_weeks: earlier weeks (7 days each), most recent first (variety).
     prior_volume / prior_weeks: summed weighted sets of the previous weeks in the balance window.
+    fixed: weekday index -> exercise ids of days that must stay as they are (days already past when
+        re-planning). If the week cannot be completed around them, they are planned freely.
     """
     args = (exercises, settings, seed, history or [], previous_weeks or [], prior_volume or {}, prior_weeks)
-    try:
-        return _solve_week(*args, all_groups_hard=True)
-    except PlanningError:
-        return _solve_week(*args, all_groups_hard=False)
+    for fix in ([fixed, None] if fixed else [None]):
+        try:
+            return _solve_week(*args, all_groups_hard=True, fixed=fix)
+        except PlanningError:
+            try:
+                return _solve_week(*args, all_groups_hard=False, fixed=fix)
+            except PlanningError:
+                if fix is None:
+                    raise
+    raise AssertionError("unreachable")
 
 
 def _solve_week(exercises, settings: Settings, seed, history, previous_weeks, prior_volume, prior_weeks,
-                all_groups_hard: bool) -> WeekSolution:
+                all_groups_hard: bool, fixed: dict[int, list[str]] | None = None) -> WeekSolution:
     by_id = {e.id: e for e in exercises}
     main = [e for e in exercises if e.kind == "main" and e.enabled]
     if not main:
@@ -128,6 +137,9 @@ def _solve_week(exercises, settings: Settings, seed, history, previous_weeks, pr
     prob = pulp.LpProblem("week", pulp.LpMinimize)
     x = {(e.id, d): pulp.LpVariable(f"x_{e.id}_{d}", cat="Binary") for e in main for d in days}
     t = {d: pulp.LpVariable(f"t_{d}", cat="Binary") for d in days}
+    for d, ids in (fixed or {}).items():          # days that are already past stay as they were
+        for e in main:
+            prob += x[e.id, d] == int(e.id in ids), f"fixed_{e.id}_{d}"
 
     # duration and training-day link
     for d in days:

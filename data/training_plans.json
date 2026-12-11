@@ -7,21 +7,21 @@
       "max_session_minutes": 70,
       "max_warmup_minutes": 14,
       "muscle_weights": {
-        "chest": 1.0,
+        "chest": 1.15,
         "shoulders": 1.0,
-        "triceps": 1.0,
+        "triceps": 1.15,
         "biceps": 1.2,
         "upper_back": 1.0,
         "lats": 1.0,
         "lower_back": 1.0,
-        "core": 1.2,
-        "obliques": 1.2,
+        "core": 1.15,
+        "obliques": 1.15,
         "glutes": 1.0,
         "hamstrings": 1.0,
         "quads": 1.0
       },
       "max_muscle_groups_per_day": null,
-      "description": "Biceps and abs weighted slightly higher (1.2), everything else equal; up to 1 h 10 min of exercises, warm-up (up to 14 min) on top",
+      "description": "Biceps weighted 1.2; chest, triceps and abs 1.15; everything else 1; up to 1 h 10 min of exercises, warm-up (up to 14 min) on top",
       "min_training_days": 5,
       "max_training_days": 5
     }

@@ -39,7 +39,7 @@ def test_plan_configs(tmp_path):
     cat = load_plan_catalog()
     assert cat.get(None).id == cat.default
     std = cat.get("standard")
-    assert std.weight("biceps") > 1 and std.weight("chest") == 1
+    assert std.weight("biceps") > 1 and std.weight("chest") == 1.15 and std.weight("shoulders") == 1
     from gym_schedule.plan_config import PlanCatalog, PlanConfig, save_plan_catalog
     cfg = tmp_path / "plans.json"
     save_plan_catalog(PlanCatalog("standard", [std, PlanConfig("short", "Short", 45, 5)]), cfg)
@@ -107,3 +107,19 @@ def test_rolling_volume_and_capacity(planner):
         for m, v in vol.items():
             if m in planner.settings.balanced_groups:
                 assert v <= cap[m] * 2 + 1e-6                        # a window spans at most two weeks
+
+
+def test_replan_keeps_past_days(tmp_path):
+    p = Planner(plans_dir=tmp_path, today=date(2026, 12, 10))           # Thursday
+    ws = date(2026, 12, 7)
+    before = p.week(ws)
+    later = p.week(ws + timedelta(days=7))
+    assert later is not None
+    after = p.replan(ws)
+    assert after.variant > before.variant
+    assert after.days[:3] == before.days[:3]                             # Mon-Wed unchanged
+    assert [d.exercises for d in after.days[3:]] != [d.exercises for d in before.days[3:]]
+    assert not (tmp_path / p.plan.id / f"{ws + timedelta(days=7)}.json").exists()
+    assert Planner(plans_dir=tmp_path, today=date(2026, 12, 10)).week(ws) == after   # cached
+    with pytest.raises(Exception):
+        p.replan(ws - timedelta(days=7))                                 # past week
