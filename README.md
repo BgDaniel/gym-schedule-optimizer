@@ -1,57 +1,61 @@
 # gym-schedule-optimizer
 
-Trainingsplan für jeden Tag aus einer Übungsliste. Ein gemischt-ganzzahliges lineares Programm (MILP)
-verteilt die Übungen so auf die Woche, dass alle Muskelgruppen gleich stark trainiert werden. Dabei gelten
-eine maximale Übungszeit pro Einheit (z. B. 1 h 15 min, das Aufwärmen kommt zusätzlich dazu), die Erholungszeiten je
-Muskelgruppe und Pausentage. Die App hat dieselbe Optik wie die BESS-Valuation-App.
+A daily training plan from an exercise list. A mixed-integer linear program (MILP) distributes the exercises
+over the week so that all muscle groups are trained in balance. It respects a maximum exercise time per
+session (e.g. 70 min; the warm-up comes on top), the recovery time of each muscle group and rest days.
+The app uses the look of the BESS valuation app.
 
 ## Start
 
 ```bash
-poetry config virtualenvs.in-project true   # einmalig: venv als .venv im Projektordner
-poetry install                               # legt .venv an und installiert alles (inkl. Streamlit)
+poetry config virtualenvs.in-project true   # once: the venv as .venv in the project folder
+poetry install                               # creates .venv and installs everything (incl. Streamlit)
 poetry run streamlit run app/streamlit_app.py
 ```
 
-Ohne Poetry: `pip install pandas "pulp<4" highspy streamlit` und `streamlit run app/streamlit_app.py`.
-Immer aus dem Projektordner starten, damit `.streamlit/config.toml` (Theme) gefunden wird.
+Without Poetry: `pip install pandas "pulp<4" highspy streamlit authlib` and `streamlit run app/streamlit_app.py`.
+Always start from the project folder so that `.streamlit/config.toml` (theme) is found.
 
-**Starten/Debuggen aus der IDE:** `run_app.py` im Projektordner direkt ausführen bzw. debuggen
-(PyCharm: Rechtsklick auf `run_app.py` → Debug; Arbeitsverzeichnis = Projektordner, Interpreter `.venv`).
-Breakpoints in `app/` und `gym_schedule/` greifen; die App lädt bei jedem Speichern neu.
-Eine Woche ohne App planen: `scripts/plan_week.py [datum] [plan_id]`.
+**Run/debug from the IDE:** run or debug `run_app.py` in the project folder
+(PyCharm: right-click `run_app.py` → Debug; working directory = project folder, interpreter `.venv`).
+Breakpoints in `app/` and `gym_schedule/` are hit; the app reloads on every save.
+Plan one week without the app: `scripts/plan_week.py [date] [plan_id]`.
 
-**Online mit Konten für Freunde (AWS):** siehe [docs/AWS_DEPLOY.md](docs/AWS_DEPLOY.md) – Lightsail-Server
-mit Docker, HTTPS über Caddy, Login über Amazon Cognito; jedes Konto hat eigene Daten.
+**Online with accounts for friends (AWS):** see [docs/AWS_DEPLOY.md](docs/AWS_DEPLOY.md) – a Lightsail server
+with Docker, HTTPS via Caddy and login via Amazon Cognito; every account has its own data.
 
-## Seiten
+## Pages
 
-* **Heute:** Plan wählen, Datum und Training des Tages (Aufwärmen + Übungen in Reihenfolge, Sätze, Gewicht, Dauer),
-  Vortag/Folgetag, Wochenübersicht.
-* **Woche:** sieben Tage, Sätze pro Muskelgruppe gegen das Ziel, Belastung Muskelgruppe × Tag; „Re-optimise“
-  plant den Rest der Woche neu (vergangene Tage bleiben).
-* **Monat:** gleitende 7-Tage-Summe der Sätze pro Muskelgruppe.
-* **Trainingspläne:** Pläne bearbeiten, neu anlegen (Dialog, vorausgefüllt), löschen, Standardplan festlegen.
-* **Muskelgruppen:** Ziel / geplant / möglich pro Muskelgruppe; Muskelgruppen anlegen, bearbeiten, löschen
+* **Today:** choose the plan, date and the day's session (warm-up + exercises in order, sets, weight, duration),
+  previous/next day, week overview, training mode with a stopwatch per exercise.
+* **Week:** seven days, sets per muscle group against the target, load per muscle group × day; "Re-optimise"
+  plans the rest of the week again (days already past stay).
+* **Month:** rolling 7-day sum of the sets per muscle group.
+* **Training plans:** edit plans, create new ones (pre-filled dialog), delete them, set the default plan.
+* **Muscle groups:** target / planned / possible per muscle group; add, edit and delete muscle groups
   (`data/muscle_groups.json`).
-* **Übungen:** Übungen pro Muskelgruppe und Aufwärmübungen; hinzufügen, bearbeiten, löschen per Dialog
+* **Exercises:** exercises per muscle group and warm-ups; add, edit and delete them in a dialog
   (`data/exercises.json`).
-* **Einstellungen:** max. Dauer, Trainings-/Pausentage, Erholungszeiten, Volumenziele, Variation.
+* **Settings:** maximum duration, training/rest days, recovery times, volume targets, variation.
 
-## Aufbau
+## Structure
 
-| Datei | Inhalt |
+| File | Content |
 |---|---|
-| `gym_schedule/exercise.py` | Klasse `Exercise` (Name, Haupt-/Hilfsmuskeln, Sätze, Wdh., Gewicht, Satzdauer, Pause, Variantengruppe) |
-| `data/exercises.json` | die Übungen aus dem bisherigen Plan mit Sätzen, Wdh.-Bereich und Reserve aus der Literatur |
-| `gym_schedule/plan_config.py`, `data/training_plans.json` | Trainingspläne: Dauer, Aufwärmen, Gewichtung der Muskelgruppen, Fokus |
-| `gym_schedule/muscles.py` | Muskelgruppen, Erholungszeiten mit Quellen |
-| `gym_schedule/settings.py`, `data/settings.json` | Einstellungen |
-| `gym_schedule/optimizer.py` | das MILP für eine Woche (PuLP, CBC/HiGHS) |
-| `gym_schedule/planner.py` | Wochen nacheinander lösen, Reihenfolge am Tag, Aufwärmen abwechseln, Cache |
-| `app/streamlit_app.py` | Streamlit-App |
-| `docs/MODEL.md` | die mathematische Formulierung |
-| `docs/EXERCISE_REVIEW.md` | Check der Wiederholungen/Gewichte für Muskelaufbau |
+| `gym_schedule/exercise.py` | class `Exercise` (name, primary/secondary muscles, sets, reps, weight, set duration, rest, variant group) |
+| `data/exercises.json` | the exercises with sets, rep range and reps in reserve from the literature |
+| `gym_schedule/plan_config.py`, `data/training_plans.json` | training plans: duration, warm-up, muscle group weights, focus |
+| `gym_schedule/muscles.py`, `data/muscle_groups.json` | muscle groups, recovery times with sources |
+| `gym_schedule/muscle_admin.py` | add, change and delete muscle groups consistently |
+| `gym_schedule/settings.py`, `data/settings.json` | settings |
+| `gym_schedule/optimizer.py` | the MILP for one week (PuLP, HiGHS/CBC) |
+| `gym_schedule/planner.py` | solve the weeks one after another, order within a day, alternate warm-ups, cache, re-plan |
+| `gym_schedule/training_log.py` | training log (SQLite): logged workouts and exercise times |
+| `gym_schedule/paths.py` | data folder: `data/` locally, one folder per account in the hosted app |
+| `app/streamlit_app.py` | Streamlit app |
+| `docs/MODEL.md` | the mathematical formulation |
+| `docs/EXERCISE_REVIEW.md` | review of reps and weights for muscle growth |
+| `docs/AWS_DEPLOY.md` | step-by-step guide for hosting on AWS |
 
 ## Tests
 

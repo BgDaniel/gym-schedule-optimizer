@@ -1,200 +1,198 @@
-# Gym Planner auf AWS – Schritt für Schritt
+# Gym Planner on AWS – step by step
 
-Ziel: Die App läuft unter einer HTTPS-Adresse. Freunde legen dort selbst ein Konto an und haben eigene
-Übungen, Trainingspläne und ein eigenes Trainingsprotokoll. Auf dem iPhone wird sie über
-„Zum Home-Bildschirm“ wie eine App gestartet.
+Goal: the app runs at an HTTPS address. Friends create their own account there and get their own
+exercises, training plans and training log. On an iPhone it starts like an app via "Add to Home Screen".
 
 ```
-Handy / Browser ──HTTPS──► Lightsail-Server (Ubuntu, Docker)
-                             ├─ Caddy  (HTTPS-Zertifikat, leitet weiter)
-                             └─ App    (Streamlit, Daten pro Konto in /data/users/<id>/)
-                  ◄─Login──► Amazon Cognito (Konten, Registrierung, Passwort vergessen)
+Phone / browser ──HTTPS──► Lightsail server (Ubuntu, Docker)
+                             ├─ Caddy  (HTTPS certificate, forwards requests)
+                             └─ App    (Streamlit, data per account in /data/users/<id>/)
+                  ◄─login──► Amazon Cognito (accounts, sign-up, forgotten password)
 ```
 
-| Baustein | Wofür | Kosten |
+| Component | Purpose | Cost |
 |---|---|---|
-| Amazon Lightsail, 2 GB RAM | der Server, auf dem die App läuft | 12 $/Monat, die ersten 3 Monate gratis |
-| Amazon Cognito | Konten und Login-Seite | für wenige Nutzer kostenlos |
-| Domain (optional) | eine schöne Adresse wie `gym.deinname.de` | ca. 10–15 €/Jahr; ohne Domain geht `…sslip.io` |
+| Amazon Lightsail, 2 GB RAM | the server the app runs on | $12/month, the first 3 months free |
+| Amazon Cognito | accounts and the login page | free for a few users |
+| Domain (optional) | a nice address such as `gym.yourname.com` | about €10–15/year; without a domain `…sslip.io` works |
 
-Warum nicht App Runner? Streamlit braucht WebSockets, und die unterstützt App Runner nicht. Deshalb ein
-kleiner Server mit Docker.
+Why not App Runner? Streamlit needs WebSockets, and App Runner does not support them. Hence a small
+server with Docker.
 
-Zeitbedarf: etwa 1 Stunde.
+Time needed: about 1 hour.
 
 ---
 
-## Schritt 1 – Region festlegen
+## Step 1 – Choose the region
 
-In der AWS-Konsole oben rechts die Region **Europe (Frankfurt) eu-central-1** wählen. Server und Cognito
-sollten in derselben Region liegen.
+In the AWS console, top right, choose the region **Europe (Frankfurt) eu-central-1**. The server and
+Cognito should be in the same region.
 
-## Schritt 2 – Server anlegen (Lightsail)
+## Step 2 – Create the server (Lightsail)
 
-1. In der Konsole **Lightsail** öffnen (Suchfeld oben: „Lightsail“).
+1. Open **Lightsail** in the console (search box at the top: "Lightsail").
 2. **Create instance**:
    - Platform: **Linux/Unix**
    - Blueprint: **OS Only → Ubuntu 24.04 LTS**
-   - Plan: **2 GB RAM** (12 $/Monat, „Dual-stack“ mit öffentlicher IPv4-Adresse)
+   - Plan: **2 GB RAM** ($12/month, "Dual-stack" with a public IPv4 address)
    - Name: `gym-planner`
    - **Create instance**
-3. **Feste IP-Adresse:** Lightsail → **Networking → Create static IP** → der Instanz `gym-planner`
-   zuordnen → Name `gym-planner-ip` → **Create**. Die IP notieren, z. B. `3.120.45.67`.
-4. **Firewall:** Instanz `gym-planner` → Tab **Networking** → **IPv4 Firewall → Add rule** →
-   Application **HTTPS** (Port 443) → **Create**. SSH (22) und HTTP (80) sind schon offen.
+3. **Static IP address:** Lightsail → **Networking → Create static IP** → attach it to the instance
+   `gym-planner` → name `gym-planner-ip` → **Create**. Note the IP, e.g. `3.120.45.67`.
+4. **Firewall:** instance `gym-planner` → tab **Networking** → **IPv4 Firewall → Add rule** →
+   application **HTTPS** (port 443) → **Create**. SSH (22) and HTTP (80) are already open.
 
-## Schritt 3 – Adresse festlegen
+## Step 3 – Choose the address
 
-Die App braucht einen Namen, unter dem sie erreichbar ist. Das HTTPS-Zertifikat und der Login
-hängen an diesem Namen.
+The app needs a name under which it can be reached. The HTTPS certificate and the login depend on this
+name.
 
-- **Ohne eigene Domain (schnell, kostenlos):** Die IP mit Bindestrichen + `.sslip.io`.
-  Aus `3.120.45.67` wird **`3-120-45-67.sslip.io`**. Das funktioniert ohne Einrichtung.
-- **Mit eigener Domain:** Beim Domain-Anbieter einen **A-Record** anlegen, z. B. `gym.deinname.de`
-  → feste IP aus Schritt 2. Eine Domain kann man auch in AWS bei **Route 53** kaufen.
+- **Without a domain of your own (quick, free):** the IP with dashes + `.sslip.io`.
+  `3.120.45.67` becomes **`3-120-45-67.sslip.io`**. This works without any setup.
+- **With your own domain:** at your domain provider create an **A record**, e.g. `gym.yourname.com`
+  → the static IP from step 2. Domains can also be bought in AWS at **Route 53**.
 
-Im Folgenden steht **`DEINE-ADRESSE`** für diesen Namen, ohne `https://`.
+Below, **`YOUR-ADDRESS`** stands for this name, without `https://`.
 
-## Schritt 4 – Konten mit Cognito einrichten
+## Step 4 – Set up accounts with Cognito
 
-1. In der Konsole **Cognito** öffnen → **User pools → Create user pool**.
-2. Im Assistenten „Set up resources for your application“:
+1. Open **Cognito** in the console → **User pools → Create user pool**.
+2. In the wizard "Set up resources for your application":
    - Application type: **Traditional web application**
    - Name your application: `gym-planner`
    - Options for sign-in identifiers: **Email**
-   - Self-registration: **Enable self-registration** (damit Freunde selbst Konten anlegen können)
+   - Self-registration: **Enable self-registration** (so that friends can create accounts themselves)
    - Required attributes for sign-up: **email**
-   - Add a return URL: **`https://DEINE-ADRESSE/oauth2callback`**
+   - Add a return URL: **`https://YOUR-ADDRESS/oauth2callback`**
    - **Create user directory**
-3. Den neuen User Pool öffnen und notieren:
-   - **User pool ID** (Übersicht), z. B. `eu-central-1_AbC123xyz`
-4. Links **App clients** → `gym-planner` öffnen und notieren:
+3. Open the new user pool and note:
+   - **User pool ID** (overview), e.g. `eu-central-1_AbC123xyz`
+4. On the left **App clients** → open `gym-planner` and note:
    - **Client ID**
-   - **Client secret** (auf „Show client secret“ klicken)
-5. Im App-Client den Tab **Login pages** → **Managed login pages configuration → Edit**, prüfen bzw. setzen:
-   - Allowed callback URLs: `https://DEINE-ADRESSE/oauth2callback`
-   - Allowed sign-out URLs: `https://DEINE-ADRESSE`
+   - **Client secret** (click "Show client secret")
+5. In the app client, tab **Login pages** → **Managed login pages configuration → Edit**, check or set:
+   - Allowed callback URLs: `https://YOUR-ADDRESS/oauth2callback`
+   - Allowed sign-out URLs: `https://YOUR-ADDRESS`
    - OAuth 2.0 grant types: **Authorization code grant**
    - OpenID Connect scopes: **OpenID**, **Email**, **Profile**
    - **Save changes**
-6. Links **Branding → Managed login**: Wenn dort noch kein Stil für den App-Client `gym-planner`
-   steht, **Create a style** → App-Client `gym-planner` wählen → **Create**. Sonst zeigt die
-   Login-Seite einen Fehler.
+6. On the left **Branding → Managed login**: if there is no style for the app client `gym-planner` yet,
+   **Create a style** → choose the app client `gym-planner` → **Create**. Otherwise the login page shows
+   an error.
 
-Hinweis: Cognito verschickt die Bestätigungscodes selbst, bis zu 50 E-Mails pro Tag. Für einen
-Freundeskreis reicht das.
+Note: Cognito sends the confirmation codes itself, up to 50 emails per day. That is enough for a group of
+friends.
 
-## Schritt 5 – Server einrichten
+## Step 5 – Set up the server
 
-1. In Lightsail bei der Instanz auf **Connect using SSH** klicken. Es öffnet sich ein Terminal im Browser.
-2. Docker und Git installieren:
+1. In Lightsail click **Connect using SSH** on the instance. A terminal opens in the browser.
+2. Install Docker and Git:
    ```bash
    sudo apt-get update
    sudo apt-get install -y docker.io docker-compose-v2 git
    sudo usermod -aG docker ubuntu
    exit
    ```
-   Danach erneut **Connect using SSH**, damit die Docker-Berechtigung gilt.
-3. Den Code holen:
+   Then **Connect using SSH** again so that the Docker permission applies.
+3. Get the code:
    ```bash
    git clone https://github.com/BgDaniel/gym-schedule-optimizer.git
    cd gym-schedule-optimizer
    ```
-   (Das Repository ist öffentlich. Wird es später privat, braucht der Server einen Deploy-Key:
-   GitHub → Repository → Settings → Deploy keys.)
+   (The repository is public. If it becomes private later, the server needs a deploy key:
+   GitHub → repository → Settings → Deploy keys.)
 
-## Schritt 6 – Adresse und Login-Daten eintragen
+## Step 6 – Enter the address and login data
 
-1. Adresse:
+1. Address:
    ```bash
    cp .env.example .env
    nano .env
    ```
-   `DOMAIN=DEINE-ADRESSE` eintragen (ohne `https://`), speichern mit **Strg+O, Enter, Strg+X**.
-2. Ein zufälliges Geheimnis für die Login-Cookies erzeugen und kopieren:
+   Enter `DOMAIN=YOUR-ADDRESS` (without `https://`), save with **Ctrl+O, Enter, Ctrl+X**.
+2. Create a random secret for the login cookies and copy it:
    ```bash
    python3 -c "import secrets; print(secrets.token_hex(32))"
    ```
-3. Login-Daten:
+3. Login data:
    ```bash
    cp deploy/secrets.toml.example deploy/secrets.toml
    nano deploy/secrets.toml
    ```
-   Ausfüllen:
+   Fill in:
    ```toml
    [auth]
-   redirect_uri = "https://DEINE-ADRESSE/oauth2callback"
-   cookie_secret = "das Geheimnis aus Punkt 2"
-   client_id = "Client ID aus Schritt 4"
-   client_secret = "Client secret aus Schritt 4"
+   redirect_uri = "https://YOUR-ADDRESS/oauth2callback"
+   cookie_secret = "the secret from point 2"
+   client_id = "Client ID from step 4"
+   client_secret = "Client secret from step 4"
    server_metadata_url = "https://cognito-idp.eu-central-1.amazonaws.com/USER-POOL-ID/.well-known/openid-configuration"
    ```
-   In `server_metadata_url` die **User pool ID** einsetzen, z. B.
+   Put the **user pool ID** into `server_metadata_url`, e.g.
    `https://cognito-idp.eu-central-1.amazonaws.com/eu-central-1_AbC123xyz/.well-known/openid-configuration`.
 
-Beide Dateien bleiben nur auf dem Server; sie stehen in `.gitignore`.
+Both files stay on the server only; they are listed in `.gitignore`.
 
-## Schritt 7 – Starten
+## Step 7 – Start
 
 ```bash
 docker compose up -d --build
 docker compose logs -f
 ```
 
-Der erste Start dauert einige Minuten (Image bauen). Fertig ist er, wenn Caddy meldet, dass das
-Zertifikat erhalten wurde („certificate obtained successfully“). Mit **Strg+C** die Logs verlassen;
-die App läuft weiter und startet nach einem Neustart des Servers von selbst.
+The first start takes a few minutes (building the image). It is done when Caddy reports that it got the
+certificate ("certificate obtained successfully"). Leave the logs with **Ctrl+C**; the app keeps running
+and starts by itself after a server restart.
 
-## Schritt 8 – Testen
+## Step 8 – Test
 
-1. `https://DEINE-ADRESSE` öffnen → **Log in / create account**.
-2. Auf der Cognito-Seite **Sign up** → E-Mail und Passwort → Code aus der E-Mail eingeben.
-3. Du landest in der App; links unten steht „Signed in as …“.
+1. Open `https://YOUR-ADDRESS` → **Log in / create account**.
+2. On the Cognito page **Sign up** → email and password → enter the code from the email.
+3. You land in the app; bottom left it says "Signed in as …".
 
-Jedes neue Konto startet mit einer Kopie der Übungsliste, der Einstellungen und Pläne aus dem
-Repository (`data/`) und plant ab der aktuellen Woche.
+Every new account starts with a copy of the exercise list, settings and plans from the repository
+(`data/`) and plans from the current week on.
 
-## Schritt 9 – Freunde einladen
+## Step 9 – Invite friends
 
-Den Link `https://DEINE-ADRESSE` schicken. Auf dem iPhone in **Safari** öffnen → **Teilen** →
-**Zum Home-Bildschirm**. Dann startet die App wie eine normale App vom Home-Bildschirm.
+Send the link `https://YOUR-ADDRESS`. On an iPhone open it in **Safari** → **Share** →
+**Add to Home Screen**. The app then starts from the home screen like a normal app.
 
 ---
 
-## Pflege
+## Maintenance
 
-**Neue Version einspielen** (nachdem Änderungen auf `main` gepusht sind):
+**Install a new version** (after changes were pushed to `main`):
 ```bash
 cd ~/gym-schedule-optimizer
 git pull
 docker compose up -d --build
 ```
-Die Daten der Konten liegen im Docker-Volume `gym-data` und bleiben dabei erhalten.
+The accounts' data lives in the Docker volume `gym-data` and is kept.
 
-**Sicherung:** Lightsail → Instanz → Tab **Snapshots** → **Enable automatic snapshots**. Das sichert den
-ganzen Server täglich, inklusive aller Konten (kostet ein paar Cent pro Monat).
+**Backup:** Lightsail → instance → tab **Snapshots** → **Enable automatic snapshots**. This backs up the
+whole server daily, including all accounts (a few cents per month).
 
-**Eigene bisherige Daten übernehmen:** Nach deiner ersten Anmeldung hat dein Konto einen Ordner unter
+**Take over your own existing data:** after your first login your account has a folder under
 `/data/users/<id>`:
 ```bash
 docker compose exec app ls /data/users
 ```
-Deine Dateien (z. B. `training_log.sqlite` vom PC) kannst du mit `docker compose cp` hineinkopieren.
+You can copy your files (e.g. `training_log.sqlite` from your PC) into it with `docker compose cp`.
 
-**Logs ansehen:** `docker compose logs -f app` bzw. `docker compose logs -f caddy`.
+**View logs:** `docker compose logs -f app` or `docker compose logs -f caddy`.
 
-## Wenn etwas nicht klappt
+## Troubleshooting
 
-| Problem | Ursache / Lösung |
+| Problem | Cause / solution |
 |---|---|
-| Browser meldet unsicheres Zertifikat / Seite lädt nicht | Port 443 in der Lightsail-Firewall freigeben (Schritt 2.4); bei eigener Domain prüfen, ob der A-Record auf die feste IP zeigt. `docker compose logs caddy` zeigt den Grund. |
-| Cognito: „redirect_mismatch“ | Die Callback-URL in Cognito (Schritt 4.5) und `redirect_uri` in `deploy/secrets.toml` müssen exakt gleich sein, inklusive `https://` und `/oauth2callback`. |
-| Cognito-Seite zeigt „Login pages unavailable“ | Schritt 4.6: einen Managed-login-Stil für den App-Client anlegen. |
-| App zeigt einen Fehler zu `secrets.toml` | `deploy/secrets.toml` fehlt oder ist falsch formatiert; nach dem Korrigieren `docker compose restart app`. |
-| Abmelden und wieder Anmelden geht ohne Passwort | So gewollt: „Log out“ meldet nur von der App ab, die Cognito-Anmeldung bleibt eine Weile gültig. |
+| Browser reports an insecure certificate / page does not load | Open port 443 in the Lightsail firewall (step 2.4); with your own domain check that the A record points to the static IP. `docker compose logs caddy` shows the reason. |
+| Cognito: "redirect_mismatch" | The callback URL in Cognito (step 4.5) and `redirect_uri` in `deploy/secrets.toml` must be exactly the same, including `https://` and `/oauth2callback`. |
+| Cognito page shows "Login pages unavailable" | Step 4.6: create a managed login style for the app client. |
+| The app shows an error about `secrets.toml` | `deploy/secrets.toml` is missing or badly formatted; after fixing it run `docker compose restart app`. |
+| Logging out and in again works without a password | Intended: "Log out" only logs out of the app, the Cognito login stays valid for a while. |
 
-## Lokal weiterentwickeln
+## Local development
 
-Ohne `.streamlit/secrets.toml` läuft die App lokal wie bisher ohne Konten auf `data/`. Mit
-`GYM_DEV_USER=alice` lässt sich ein angemeldeter Benutzer simulieren (eigener Ordner unter
-`data/users/alice/`, kein Login).
+Without `.streamlit/secrets.toml` the app runs locally as before, without accounts, on `data/`. With
+`GYM_DEV_USER=alice` a logged-in user can be simulated (own folder under `data/users/alice/`, no login).

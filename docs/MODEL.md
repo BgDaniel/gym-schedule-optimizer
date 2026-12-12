@@ -1,81 +1,90 @@
-# Das Optimierungsproblem
+# The optimisation problem
 
-## Braucht man überhaupt eine Optimierung?
+## Is an optimisation needed at all?
 
-Es geht auch ohne, zum Beispiel mit einem festen Split (Push/Pull/Beine) oder einer Greedy-Regel („nimm die
-Übung, deren Muskelgruppe am längsten nicht dran war, bis die Zeit voll ist“). Das scheitert aber an
-den Wechselwirkungen der Anforderungen:
+It can be done without one, for example with a fixed split (push/pull/legs) or a greedy rule ("take the
+exercise whose muscle group was trained longest ago until the time is used up"). That fails on the
+interplay of the requirements:
 
-* **Zeitlimit pro Tag** (≤ 75 min Übungszeit, das Aufwärmen kommt zusätzlich dazu) – ein Rucksackproblem pro Tag,
-* **Erholungszeiten** je Muskelgruppe (24/48/72 h) – sie koppeln die Tage, auch über das Wochenende,
-* **Pausentage** (max. Trainingstage, max. Tage am Stück, mögliche Wochentage),
-* **jede Übung mindestens einmal pro Woche**, Varianten (2a/2b) höchstens einmal am Tag,
-* **alle Muskelgruppen gleich stark** – ein globales Ziel über die ganze Woche,
-* **Abwechslung** von Woche zu Woche.
+* **time limit per day** (≤ 70 min of exercises; the warm-up comes on top) – a knapsack problem per day,
+* **recovery times** per muscle group (24/48/72 h) – they couple the days, also across the weekend,
+* **rest days** (max. training days, max. days in a row, available weekdays),
+* **every exercise at least once within two weeks**, variants of one exercise at most once a day,
+* **all muscle groups trained in balance** – a global goal over the whole week,
+* **a smooth rolling 7-day volume** across the week boundary,
+* **variety** from week to week.
 
-Eine Greedy-Regel verletzt schnell eine dieser Bedingungen oder findet keine Lösung, obwohl es eine gibt.
-Das Problem ist aber klein (≈ 30 Übungen × 7 Tage ≈ 200 Binärvariablen). Ein gemischt-ganzzahliges
-lineares Programm (MILP) löst es mit CBC/HiGHS in 1–2 s exakt. Damit ist garantiert, dass alle
-Nebenbedingungen erfüllt sind. Darum ist hier das MILP die richtige Wahl.
+A greedy rule quickly breaks one of these conditions or finds no plan although one exists. The problem is
+small, though (≈ 40 exercises × 7 days ≈ 300 binary variables). A mixed-integer linear program (MILP)
+solves it exactly with HiGHS (CBC as fallback) in a few seconds, and all constraints are guaranteed to
+hold. That is why an MILP is the right choice here.
 
-## Was optimiert wird – und was nicht
+## What is optimised – and what is not
 
-Sätze, Wiederholungsbereich und Reserve sind pro Übung fest (aus der Literatur, `data/exercises.json`).
-Optimiert wird nur, **welche Übung an welchem Tag** drankommt. Die Trainingspläne (`data/training_plans.json`)
-setzen die maximale Dauer, die Länge des Aufwärmens, die Gewichtung der Muskelgruppen und optional einen Fokus
-(max. Hauptmuskelgruppen pro Tag).
+Sets, rep range and reps in reserve are fixed per exercise (from the literature, `data/exercises.json`).
+Only **which exercise is done on which day** is optimised. The training plans (`data/training_plans.json`)
+set the maximum duration, the warm-up length, the muscle group weights, the weekly target and optionally a
+focus (max. primary muscle groups per day).
 
-## Formulierung (eine Woche, Tage d = 0..6)
+## Formulation (one week, days d = 0..6)
 
-Mengen und Daten
+Sets and data
 
-| Symbol | Bedeutung |
+| Symbol | Meaning |
 |---|---|
-| E, G, M | Übungen (ohne Aufwärmen), Übungsgruppen (Varianten), Muskelgruppen |
-| P(e) ⊆ M | Hauptmuskeln der Übung e, S(e) Hilfsmuskeln |
-| τ_e | Dauer = Sätze · Satzdauer + (Sätze − 1) · Satzpause + Wechselzeit |
-| a_{e,m} | gewichtete Sätze: Sätze_e für m ∈ P(e), α · Sätze_e für m ∈ S(e) (α = 0.5) |
-| k_m | ⌈Erholung_m / 24 h⌉ – Abstand in Tagen bis m wieder Hauptmuskel sein darf |
-| T | max. Übungszeit einer Einheit (ohne Aufwärmen) |
-| V*, V̄, s̄ | Wochenziel (12), Wochen-Obergrenze (20), Grenze pro Einheit (11) Sätze je Muskel |
+| E, G, M | exercises (without warm-ups), exercise groups (variants), muscle groups |
+| P(e) ⊆ M | primary muscles of exercise e, S(e) secondary muscles |
+| τ_e | duration = sets · set duration + (sets − 1) · rest + transition time |
+| a_{e,m} | weighted sets: sets_e for m ∈ P(e), α · sets_e for m ∈ S(e) (α = 0.5) |
+| k_m | ⌈recovery_m / 24 h⌉ – days until m may be a primary muscle again |
+| T | max. exercise time of a session (without the warm-up) |
+| V*, V̄, s̄ | weekly target (18), weekly upper limit (22), limit per session (11) sets per muscle |
+| w_m | weight of muscle group m in the training plan (e.g. 1.15 for chest, triceps, abs) |
+| c_m | capacity: the most weighted sets the exercises of m can deliver in a week |
+| V*_m | reachable target = min(w_m V*, c_m) |
 
-Variablen: x_{e,d} ∈ {0,1} (Übung e an Tag d), t_d ∈ {0,1} (Trainingstag), y_{m,d} ∈ {0,1} (m ist an Tag d
-Hauptmuskel), dazu stetige Hilfsvariablen ≥ 0 für die weichen Ziele.
+Variables: x_{e,d} ∈ {0,1} (exercise e on day d), t_d ∈ {0,1} (training day), y_{m,d} ∈ {0,1} (m is a
+primary muscle on day d), plus continuous auxiliary variables ≥ 0 for the soft goals.
 
-Nebenbedingungen
+Constraints
 
-1. Zeit: Σ_e τ_e x_{e,d} ≤ T  (jede Einheit beginnt zusätzlich mit genau einem Aufwärmprogramm; a und b wechseln sich ab)
-2. Kopplung: x_{e,d} ≤ t_d, t_d ≤ Σ_e x_{e,d}, t_d = 0 an nicht möglichen Wochentagen
-3. Trainingstage: D_min ≤ Σ_d t_d ≤ D_max; in jedem Fenster von C+1 Tagen (inkl. Ende der Vorwoche) Σ t ≤ C
-4. Varianten: Σ_{e∈g} x_{e,d} ≤ 1 pro Tag, Σ_{e∈g,d} x_{e,d} ≤ F pro Woche; ≥ 1, wenn die Übung in den letzten
-   (coverage_weeks − 1) Wochen nicht dran war (jede Übung mindestens einmal in coverage_weeks Wochen)
-5a. Fokus (optional): Σ_m y_{m,d} ≤ K
-5. Erholung: x_{e,d} ≤ y_{m,d} für m ∈ P(e); y_{m,d} + y_{m,d'} ≤ 1 für 0 < d' − d < k_m;
-   war m in der Vorwoche an Tag h Hauptmuskel, ist y_{m,d} = 0 für d < h + k_m
-6. Volumen: V_m = Σ_{e,d} a_{e,m} x_{e,d}
+1. Time: Σ_e τ_e x_{e,d} ≤ T  (every session also starts with one warm-up; the warm-ups take turns and do not count)
+2. Coupling: x_{e,d} ≤ t_d, t_d ≤ Σ_e x_{e,d}, t_d = 0 on unavailable weekdays
+3. Training days: D_min ≤ Σ_d t_d ≤ D_max; in every window of C+1 days (incl. the end of the previous week) Σ t ≤ C
+4. Variants: Σ_{e∈g} x_{e,d} ≤ 1 per day, Σ_{e∈g,d} x_{e,d} ≤ F per week; ≥ 1 if the exercise was not done in
+   the last (coverage_weeks − 1) weeks (every exercise at least once within coverage_weeks weeks)
+5. Focus (optional): Σ_m y_{m,d} ≤ K
+6. Recovery: x_{e,d} ≤ y_{m,d} for m ∈ P(e); y_{m,d} + y_{m,d'} ≤ 1 for 0 < d' − d < k_m;
+   if m was a primary muscle on day h of the previous week, y_{m,d} = 0 for d < h + k_m
+7. Volume: V_m = Σ_{e,d} a_{e,m} x_{e,d}
+8. Fixed days (re-planning): days already past keep their exercises, x_{e,d} fixed to 0/1
 
-Zielfunktion (minimieren)
+Objective (minimised)
 
 ```
-10 · Σ_m max(0, w_m V* − V_m)                Unterschreitung des Wochenziels
-+ 2 · Σ_m max(0, V_m − V̄)                    Überschreitung der Wochen-Obergrenze
-+ 3 · Σ_{m,d} max(0, Σ_e a_{e,m} x_{e,d} − s̄)  zu viele Sätze für einen Muskel in einer Einheit
-+ 25 · Σ_m | V_m / (w_m V*) − mittel |        Ungleichheit minimieren (w_m = Gewicht im Trainingsplan)
-+ 3 · Σ_m max(0, 2 − Trainingstage von m)      jede Muskelgruppe mind. 2× pro Woche
-+ 0.2 · Σ_d Minuten unter T/2 an Trainingstagen    keine Mini-Einheiten
-+ Σ_{e,d} (3 · [e lief letzte Woche am selben Wochentag] + v · ξ_{e,d}) x_{e,d}   Abwechslung
-+ Σ_d (1 · [letzte Woche Training an Tag d] + v · ξ_d) t_d                     Trainingstage variieren
+10 · Σ_m max(0, w_m V* − V_m)                      shortfall below the weekly target
++ 6 · Σ_m max(0, V_m − w_m V̄)                      excess above the weekly upper limit
++ 3 · Σ_{m,d} max(0, Σ_e a_{e,m} x_{e,d} − s̄)        too many sets for one muscle in one session
++ 25 · Σ_m | V_m / V*_m − mean |                    balance between the muscle groups
++ 10 · Σ_{m,d<6} | R_{m,d} − V_m | / V*_m            rolling 7-day volume R close to this week's volume
++ 3 · Σ_m max(0, 2 − training days of m)            every muscle group at least twice a week
++ 1 · Σ_d minutes below 0.8 · T on training days    similar session lengths, no mini sessions
++ 15 · Σ_g [group g not in the week]                only if "at least once" is infeasible
++ Σ_{e,d} (3 · [e on the same weekday last week] + v · ξ_{e,d}) x_{e,d}    variety
++ Σ_d (1 · [training on day d last week] + v · ξ_d) t_d                   vary the training days
 ```
 
-ξ ∈ [0,1) sind Zufallszahlen, v ist die einstellbare Abwechslung (Standard 1.5). ξ mit festem Startwert pro Woche. Unter gleich guten Plänen wählt sie
-jede Woche einen anderen, und dieselbe Woche ergibt immer denselben Plan.
+R_{m,d} is the sum of the last 7 days ending on day d (the days d+1..6 of last week plus 0..d of this week).
+ξ ∈ [0,1) are random numbers, v is the adjustable variety (default 1.5). ξ uses a fixed seed per week: among
+equally good plans a different one is chosen every week, and the same week always gives the same plan.
+"Re-optimise" changes the seed (variant) and keeps the days already past.
 
-## Ablauf
+## Procedure
 
-* Die Wochen laufen von Montag bis Sonntag ab dem Planstart. Woche k wird mit den Tagen von Woche k − 1 als
-  Historie gelöst (Erholung und Trainingstage am Stück über das Wochenende).
-* Die Reihenfolge innerhalb eines Tages ist bewusst nicht die der JSON-Datei: große Muskeln und
-  Mehrgelenksübungen (Beine, Rücken, Brust) zuerst, Bauch zuletzt, gleichrangige Übungen zufällig, und nie
-  zweimal hintereinander derselbe Hauptmuskel.
-* Gelöste Wochen werden in `data/plans/` gespeichert. Ändern sich Übungen oder Einstellungen, wird ab der
-  aktuellen Woche neu geplant; vergangene Wochen bleiben unverändert.
+* Weeks run Monday to Sunday from the plan start. Week k is solved with the days of the previous weeks as
+  history (recovery, training days in a row across the weekend, rolling volume, coverage, variety).
+* The order within a day is deliberately not the order of the JSON file: big muscles and multi-joint
+  exercises (legs, back, chest) first, abs last, equally ranked exercises at random, and never the same
+  primary muscle twice in a row.
+* Solved weeks are cached in `data/plans/`. When exercises or settings change, planning starts again from the
+  current week (days before today stay); past weeks remain unchanged.
