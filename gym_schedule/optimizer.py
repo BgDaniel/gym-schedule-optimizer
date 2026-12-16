@@ -16,7 +16,6 @@ Hard constraints
     * at most one variant of an exercise group per day, at most max_per_week_per_group per week
     * every exercise group at least once within coverage_weeks weeks (if infeasible: soft, see below)
     * optional focus: sum_m y[m,d] <= max_muscle_groups_per_day
-    * optional: sum_e x[e,d] <= max_exercises_per_session (warm-up not counted)
 
 Objective (minimised, all soft). Muscle weights w_m of the training plan scale the targets
 (target_m = w_m * weekly_target_sets); groups with w_m = 0 are not balanced.
@@ -145,8 +144,6 @@ def _solve_week(exercises, settings: Settings, seed, history, previous_weeks, pr
     # duration and training-day link
     for d in days:
         prob += pulp.lpSum(e.duration_s(tr) * x[e.id, d] for e in main) <= budget, f"time_{d}"
-        if settings.max_exercises_per_session:
-            prob += pulp.lpSum(x[e.id, d] for e in main) <= settings.max_exercises_per_session, f"count_{d}"
         if d not in settings.available_weekdays:
             prob += t[d] == 0, f"unavailable_{d}"
         for e in main:

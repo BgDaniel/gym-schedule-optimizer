@@ -57,8 +57,6 @@ def test_session_length_and_warmup(planner, days):
     s = planner.settings
     for day in days:
         assert day.duration_s <= s.max_session_minutes * 60
-        if s.max_exercises_per_session:
-            assert len(day.exercises) <= s.max_exercises_per_session
         if day.is_training:
             w = planner.exercise(day.warmup)
             assert w.kind == "warmup" and w.duration_s() <= s.max_warmup_minutes * 60

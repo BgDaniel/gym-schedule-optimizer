@@ -1027,8 +1027,6 @@ def settings_page() -> None:
                                 help="0 = always the mathematically best plan; higher = days and weeks vary more, "
                                      "at the cost of some balance")
             coverage = st.number_input("Every exercise at least once in … weeks", 1, 4, s.coverage_weeks)
-            max_ex = st.number_input("Max. exercises per session", 0, 20, s.max_exercises_per_session or 0,
-                                     help="warm-up not counted; 0 = no limit")
         with c2:
             st.markdown("**Training and rest days**")
             st.caption("The number of training days is part of the training plans.")
@@ -1057,8 +1055,7 @@ def settings_page() -> None:
         if st.form_submit_button("Save", type="primary", icon=":material/save:"):
             new = Settings.from_dict({
                 **s.to_dict(), "transition_s": int(trans), "variety": float(variety),
-                "coverage_weeks": int(coverage), "max_exercises_per_session": int(max_ex) or None,
-                "balance_window_weeks": int(window), "max_consecutive_days": int(cons),
+                "coverage_weeks": int(coverage), "balance_window_weeks": int(window), "max_consecutive_days": int(cons),
                 "available_weekdays": sorted(avail), "weekly_target_sets": float(target),
                 "weekly_max_sets": float(max(upper, target)), "session_max_sets": float(sess),
                 "secondary_weight": float(sec), "max_per_week_per_group": int(per_week),
