@@ -38,7 +38,7 @@ Sets and data
 | a_{e,m} | weighted sets: sets_e for m ∈ P(e), α · sets_e for m ∈ S(e) (α = 0.5) |
 | k_m | ⌈recovery_m / 24 h⌉ – days until m may be a primary muscle again |
 | T | max. exercise time of a session (without the warm-up) |
-| V*, V̄, s̄ | weekly target (15), weekly upper limit (19), limit per session (11) sets per muscle |
+| V*, V̄, s̄ | weekly target (16), weekly upper limit (20), limit per session (11) sets per muscle |
 | w_m | weight of muscle group m in the training plan (e.g. 1.15 for chest, triceps, abs) |
 | c_m | capacity: the most weighted sets the exercises of m can deliver in a week |
 | V*_m | reachable target = min(w_m V*, c_m) |
