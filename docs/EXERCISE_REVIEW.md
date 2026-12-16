@@ -12,7 +12,7 @@
   a lot of time.
 * **Volume per week:** 10–20 hard sets per muscle group. For trained lifters 12–20 is a good range
   ([Schoenfeld et al. 2017](https://link.springer.com/10.1007/s40279-016-0543-8),
-  [Baz-Valle et al. 2022](https://pubmed.ncbi.nlm.nih.gov/35291645/)). The app uses 16 as the default target (18 felt too hard in practice).
+  [Baz-Valle et al. 2022](https://pubmed.ncbi.nlm.nih.gov/35291645/)). The app uses 15 as the default target (18 and 16 felt too hard in practice).
 * **Volume per session:** the extra benefit levels off from about 11 sets per muscle and session (preprint,
   [SportRxiv](https://sportrxiv.org/index.php/server/preprint/download/537/1148/1071)).
 
@@ -67,7 +67,7 @@ The optimisation showed that some muscle groups could not reach the weekly targe
 then goblet squats, Romanian deadlifts (dumbbells), step-ups and back extensions were added, and pull-ups are
 in the list in all four variants (wide/narrow, overhand/underhand). Remaining gaps:
 
-* **Lower back:** still slightly below the target (at most about 13 of 16 sets per week).
+* **Lower back:** still slightly below the target (at most about 13 of 15 sets per week).
 * **Quads:** reachable, but only just (3 exercises).
 * **Shoulder press, rear delts:** no dedicated exercise yet (reverse flys / face pulls would fill this).
 * **Calves:** deliberately not trained.
