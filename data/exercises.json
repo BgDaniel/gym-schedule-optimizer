@@ -56,7 +56,7 @@
     },
     {
       "id": "situps_one_sided_db",
-      "name": "Sit-ups one-sided (with dumbbells)",
+      "name": "Sit-ups one-sided (with a dumbbell)",
       "primary": [
         "obliques",
         "core"
@@ -70,9 +70,9 @@
       "rir": "0-1",
       "each_side": true,
       "hold_s": null,
-      "weight_kg": 16.25,
-      "weight_count": 2,
-      "equipment": "Dumbbells",
+      "weight_kg": 35.0,
+      "weight_count": 1,
+      "equipment": "Dumbbell",
       "set_duration_s": 125,
       "rest_s": 60,
       "group": "situps_one_sided_db",
