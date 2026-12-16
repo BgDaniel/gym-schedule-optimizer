@@ -761,32 +761,30 @@
     },
     {
       "id": "renegade_row",
-      "name": "Renegade row",
+      "name": "One-arm dumbbell row (supported)",
       "primary": [
         "upper_back",
         "lats"
       ],
       "secondary": [
         "biceps",
-        "core",
-        "obliques",
         "shoulders"
       ],
       "sets": 3,
       "reps_min": 6,
       "reps_max": 12,
-      "rir": "2",
+      "rir": "1-2",
       "each_side": true,
       "hold_s": null,
       "weight_kg": 25.0,
-      "weight_count": 2,
-      "equipment": "Dumbbells",
+      "weight_count": 1,
+      "equipment": "Dumbbell, bed or bench for support",
       "set_duration_s": 77,
       "rest_s": 150,
       "group": "renegade_row",
       "kind": "main",
       "enabled": true,
-      "notes": ""
+      "notes": "One hand and knee on the bed, back flat; pull the dumbbell to the hip, elbow close to the body. Both sides per set."
     }
   ]
 }
