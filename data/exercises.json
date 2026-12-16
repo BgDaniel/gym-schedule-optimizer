@@ -58,10 +58,10 @@
       "id": "situps_one_sided_db",
       "name": "Sit-ups one-sided (with a dumbbell)",
       "primary": [
-        "obliques",
-        "core"
+        "obliques"
       ],
       "secondary": [
+        "core",
         "hip_flexors"
       ],
       "sets": 3,
