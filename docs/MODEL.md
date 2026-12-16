@@ -49,6 +49,7 @@ primary muscle on day d), plus continuous auxiliary variables ≥ 0 for the soft
 Constraints
 
 1. Time: Σ_e τ_e x_{e,d} ≤ T  (every session also starts with one warm-up; the warm-ups take turns and do not count)
+   and optionally at most N exercises per session: Σ_e x_{e,d} ≤ N  (setting `max_exercises_per_session`, 7 in `data/settings.json`)
 2. Coupling: x_{e,d} ≤ t_d, t_d ≤ Σ_e x_{e,d}, t_d = 0 on unavailable weekdays
 3. Training days: D_min ≤ Σ_d t_d ≤ D_max; in every window of C+1 days (incl. the end of the previous week) Σ t ≤ C
 4. Variants: Σ_{e∈g} x_{e,d} ≤ 1 per day, Σ_{e∈g,d} x_{e,d} ≤ F per week; ≥ 1 if the exercise was not done in

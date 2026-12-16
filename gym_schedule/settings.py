@@ -19,6 +19,7 @@ class Settings:
     max_session_minutes: int = 75            # exercise time per session, warm-up NOT included
     max_warmup_minutes: int = 10             # every session starts with one warm-up of at most this length
     transition_s: int = 60                   # changing between exercises
+    max_exercises_per_session: int | None = None  # main exercises per session, warm-up not counted; None = no limit
     max_training_days: int = 5               # per week
     min_training_days: int = 3
     max_consecutive_days: int = 3            # then a rest day is forced
