@@ -191,7 +191,7 @@ def _day_table(planner: Planner, day: DayPlan) -> None:
         disabled=[c for c in rows.columns if c != "kg"],
         column_config={"id": None, "kg": st.column_config.TextColumn(
             "Weight [kg]", validate=r"^\s*(\d+([.,]\d+)?)?\s*$",
-            help="e.g. 22.5 – empty = bodyweight / no weight")})
+            help="e.g. 22.5 – plates only, without the bar or handle; empty = bodyweight / no weight")})
     changes = {}
     def to_kg(text) -> float | None:
         text = str(text or "").strip().replace(",", ".")
@@ -443,7 +443,7 @@ def _training_dialog(d: date) -> None:
     if not is_warm:
         new_w = st.number_input("Weight used [kg]" + (" per implement" if e.weight_count > 1 else ""),
                                 0.0, 500.0, e.weight_kg, 0.25, key=f"w_{wo['id']}_{pos}", placeholder="bodyweight",
-                                help="saved with the time; a new value also becomes the exercise's weight")
+                                help="plates only, without the bar or handle; saved with the time, a new value also becomes the exercise's weight")
     with st.container(key="bigbtn_dialog"):
         if not running:
             if st.button("Start", type="primary", width="stretch", icon=":material/play_arrow:"):
@@ -741,7 +741,7 @@ def _exercise_dialog(ex_id: str | None, muscle: str | None, kind: str = "main") 
         c = st.columns(4)
         each = c[0].toggle("Reps per side", ex.each_side if ex else False)
         weight = c[1].number_input("Weight [kg]", 0.0, 500.0, ex.weight_kg if ex else None, 0.25,
-                                   placeholder="bodyweight", help="per dumbbell or added weight; empty = bodyweight")
+                                   placeholder="bodyweight", help="plates / added weight only, per side or implement – the bar or handle is not counted; empty = bodyweight")
         count = c[2].number_input("Number of weights", 1, 4, ex.weight_count if ex else 1)
         rest = c[3].number_input("Rest between sets [s]", 0, 600, ex.rest_s if ex else 90, 15)
         c = st.columns([2, 1, 1, 1])

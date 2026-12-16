@@ -38,7 +38,7 @@ class Exercise:
     rir: str = ""                    # reps in reserve at the end of a set, e.g. "1-2" (0 = to failure)
     each_side: bool = False          # reps are per side
     hold_s: int | None = None        # hold time per set for timed exercises (plank)
-    weight_kg: float | None = None   # current working weight per implement, None = bodyweight
+    weight_kg: float | None = None   # working weight per implement, plates only (bar/handle not counted), None = bodyweight
     weight_count: int = 1            # number of implements, e.g. 2 dumbbells
     equipment: str = "Bodyweight"
     set_duration_s: int = 45         # working time of one set

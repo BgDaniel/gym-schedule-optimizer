@@ -26,6 +26,7 @@ with Docker, HTTPS via Caddy and login via Amazon Cognito; every account has its
 
 ## Pages
 
+* **Weights** are always the plates / added weight only, per side or implement; the bar or handle is not counted.
 * **Today:** choose the plan, date and the day's session (warm-up + exercises in order, sets, weight, duration),
   previous/next day, week overview, training mode with a stopwatch per exercise.
 * **Week:** seven days, sets per muscle group against the target, load per muscle group × day; "Re-optimise"
