@@ -48,7 +48,7 @@ failure ([Schoenfeld et al. 2021](https://www.mdpi.com/2075-4663/9/2/32)).
 | Dumbbell pullover | 3 × 20, 2 × 11.25 kg | rather light | one heavy dumbbell 20–30 kg, 3 × 10–15 |
 | Reverse hyperextensions | 2 × 50 / 2 × 40 | far too many reps | added weight, 3 × 12–20 |
 | Lateral raise (band) | 6 × 15 | reps fine, 135 s per set unusually long | 4 × 15–20, check the set duration |
-| Single-leg glute bridge | 2 × 25 per side | rather too light | single-leg hip thrust with weight, 3 × 12–15 |
+| Single-leg glute bridge | 2 × 25 per side | rather too light | single-leg hip thrust with weight, 3 × 12–15 – removed later (overlaps with the glute bridge) |
 | Glute bridge | 2 × 15 + 2 × 10, bodyweight | too light | hip thrust with barbell/dumbbell, 3 × 8–12 |
 | Inverted push-ups | 2 × 25 / 1 × 50 | 50 too many | harder variant (vest, deficit), 3 × 8–15 |
 | Bench dips | 1 × 10 / 1 × 50 / 9 × 10 | 1 set too few, 9 sets too many | 3 × 10–15 with a plate on the lap |

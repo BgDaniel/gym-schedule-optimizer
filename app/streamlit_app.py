@@ -175,9 +175,11 @@ def _day_rows(planner: Planner, day: DayPlan) -> pd.DataFrame:
 def _day_table(planner: Planner, day: DayPlan) -> None:
     """Plan of the day; the weight column can be edited and saved (the plan itself does not change)."""
     rows = _day_rows(planner, day)
-    ids = ([day.warmup] if day.warmup else []) + list(day.exercises)
+    items = ([(day.warmup, True)] if day.warmup else []) + [(i, False) for i in day.exercises]
+    items = [(i, w) for i, w in items if planner.exercise(i)]   # exercises deleted since then are skipped
+    ids = [i for i, _ in items]
     rows.insert(0, "id", ids[:len(rows)])
-    kg = [planner.exercise(i).weight_kg if not (k == 0 and day.warmup) else None for k, i in enumerate(ids)]
+    kg = [None if w else planner.exercise(i).weight_kg for i, w in items]
     kg = ["" if w is None else f"{w:g}" for w in kg]  # text: empty cell for bodyweight
     count = [planner.exercise(i).weight_count for i in ids]
     rows.insert(rows.columns.get_loc("Weight"), "kg", kg[:len(rows)])
@@ -512,7 +514,7 @@ def week_page() -> None:
             body = '<div class="rest">Rest day</div>'
         else:
             names = [planner.exercise(i).name for i in day.exercises if planner.exercise(i)]
-            warm = planner.exercise(day.warmup).name if day.warmup else None
+            warm = planner.exercise(day.warmup).name if day.warmup and planner.exercise(day.warmup) else None
             body = (f'<div class="info">{_fmt_min(day.duration_s)}'
                     + (f' + {round(day.warmup_s / 60)} min warm-up' if day.warmup_s else '') + '</div>'
                     + (f'<div class="warm">Warm-up: {warm}</div>' if warm else "")

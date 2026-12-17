@@ -124,3 +124,16 @@ def test_replan_keeps_past_days(tmp_path):
     assert Planner(plans_dir=tmp_path, today=date(2026, 12, 10)).week(ws) == after   # cached
     with pytest.raises(Exception):
         p.replan(ws - timedelta(days=7))                                 # past week
+
+
+def test_past_days_kept_when_an_exercise_is_deleted(tmp_path):
+    import json
+    p = Planner(plans_dir=tmp_path, today=date(2026, 12, 10))           # Thursday
+    ws = date(2026, 12, 7)
+    before = p.week(ws)
+    gone = next(i for d in before.days[:3] for i in d.exercises)          # used on a past day
+    raw = [e.to_dict() for e in load_exercises() if e.id != gone]
+    path = tmp_path / "exercises.json"
+    path.write_text(json.dumps(raw), encoding="utf-8")
+    after = Planner(exercises_path=path, plans_dir=tmp_path, today=date(2026, 12, 10)).week(ws)
+    assert after.days[:3] == before.days[:3]                             # Mon-Wed unchanged

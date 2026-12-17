@@ -339,32 +339,6 @@
       "notes": ""
     },
     {
-      "id": "single_leg_glute_bridge",
-      "name": "Single-leg glute bridge",
-      "primary": [
-        "glutes",
-        "hamstrings"
-      ],
-      "secondary": [
-        "core"
-      ],
-      "sets": 3,
-      "reps_min": 10,
-      "reps_max": 20,
-      "rir": "0-1",
-      "each_side": true,
-      "hold_s": null,
-      "weight_kg": null,
-      "weight_count": 1,
-      "equipment": "Bodyweight / added weight",
-      "set_duration_s": 85,
-      "rest_s": 90,
-      "group": "single_leg_glute_bridge",
-      "kind": "main",
-      "enabled": true,
-      "notes": "EMG: at 90° knee angle hamstrings ~75 %, glutes ~51 % MVIC."
-    },
-    {
       "id": "glute_bridge",
       "name": "Glute bridge",
       "primary": [

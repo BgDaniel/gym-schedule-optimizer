@@ -213,7 +213,8 @@ class Planner:
 
     def _solve(self, week_start: date, previous: list[WeekPlan], fixed: dict[int, DayPlan] | None = None,
                variant: int = 0) -> WeekPlan:
-        fixed = {k: day for k, day in (fixed or {}).items() if all(i in self.by_id for i in day.exercises)}
+        fixed = dict(fixed or {})     # past days stay; exercises deleted since then are simply left out
+        known = {k: [i for i in day.exercises if i in self.by_id] for k, day in fixed.items()}
         weeks_ids = [[[i for i in day.exercises if i in self.by_id] for day in w.days] for w in previous]
         history = weeks_ids[0] if weeks_ids else []
         window = previous[: max(0, self.settings.balance_window_weeks - 1)]
@@ -224,7 +225,7 @@ class Planner:
         seed = self.settings.seed * 100_003 + week_start.toordinal() + sum(map(ord, self.plan.id)) + 7919 * variant
         sol = solve_week(self.exercises, self.settings, seed, history=history, previous_weeks=weeks_ids,
                          prior_volume=prior, prior_weeks=len(window),
-                         fixed={k: day.exercises for k, day in fixed.items()})
+                         fixed=known)
 
         warmups = [e.id for e in self.exercises if e.kind == "warmup" and e.enabled]
         last_warmup = next((d.warmup for w in previous[:1] for d in reversed(w.days) if d.warmup), None)
@@ -236,7 +237,7 @@ class Planner:
         for k, ids in enumerate(sol.days):
             d = week_start + timedelta(days=k)
             old = fixed.get(k)
-            if old is not None and sorted(old.exercises) == sorted(ids):     # kept day: unchanged
+            if old is not None and sorted(known[k]) == sorted(ids):           # kept day: unchanged
                 days.append(old)
                 if old.warmup in warmups:
                     w_idx = warmups.index(old.warmup) + 1
