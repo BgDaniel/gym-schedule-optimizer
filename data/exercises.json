@@ -250,9 +250,9 @@
       "rir": "0-1",
       "each_side": false,
       "hold_s": null,
-      "weight_kg": null,
+      "weight_kg": 12.0,
       "weight_count": 1,
-      "equipment": "Bench, plate on the lap",
+      "equipment": "Bench, weighted vest",
       "set_duration_s": 65,
       "rest_s": 90,
       "group": "bench_dips",
@@ -672,7 +672,7 @@
       "rir": "1-2",
       "each_side": false,
       "hold_s": null,
-      "weight_kg": 5.0,
+      "weight_kg": 10.0,
       "weight_count": 1,
       "equipment": "Ab wheel, weighted vest",
       "set_duration_s": 70,
@@ -680,7 +680,7 @@
       "group": "ab_wheel_rollout",
       "kind": "main",
       "enabled": true,
-      "notes": "Slow: 3–4 s rolling out, hold 1 s at the front, then pull back. Roll out as far as possible without the lower back sagging. Weighted vest from 5 kg; above 15 reps +1–2 kg. Later: knees raised or standing rollout."
+      "notes": "Slow: 3–4 s rolling out, hold 1 s at the front, then pull back. Roll out as far as possible without the lower back sagging. Weighted vest (10 kg); above 15 reps +1–2 kg. Later: knees raised or standing rollout."
     },
     {
       "id": "db_chest_fly",
