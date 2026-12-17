@@ -667,20 +667,20 @@
         "shoulders"
       ],
       "sets": 3,
-      "reps_min": 6,
+      "reps_min": 8,
       "reps_max": 15,
       "rir": "1-2",
       "each_side": false,
       "hold_s": null,
-      "weight_kg": null,
+      "weight_kg": 5.0,
       "weight_count": 1,
-      "equipment": "Ab wheel",
-      "set_duration_s": 50,
-      "rest_s": 60,
+      "equipment": "Ab wheel, weighted vest",
+      "set_duration_s": 70,
+      "rest_s": 90,
       "group": "ab_wheel_rollout",
       "kind": "main",
       "enabled": true,
-      "notes": "If 15 reps are easy: roll out further or do it standing."
+      "notes": "Slow: 3–4 s rolling out, hold 1 s at the front, then pull back. Roll out as far as possible without the lower back sagging. Weighted vest from 5 kg; above 15 reps +1–2 kg. Later: knees raised or standing rollout."
     },
     {
       "id": "db_chest_fly",
