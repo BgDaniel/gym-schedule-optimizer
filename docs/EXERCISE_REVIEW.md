@@ -37,8 +37,8 @@ failure ([Schoenfeld et al. 2021](https://www.mdpi.com/2075-4663/9/2/32)).
 
 | Exercise | old plan | assessment | suggestion |
 |---|---|---|---|
-| Jump rope (warm-up) | 7:30 min | fine | now 10 min |
-| Forearm plank (warm-up) | 4 × 2 min | fine as a warm-up, little stimulus for trained lifters | now a plank circuit: 2 × forearm plank, 2 × side plank per side, 2 min each |
+| Jump rope (warm-up) | 7:30 min | fine | now 5 min, the only warm-up (every session) |
+| Forearm plank (warm-up) | 4 × 2 min | fine as a warm-up, little stimulus for trained lifters | now a regular ab exercise: plank circuit, 3 rounds of forearm plank + side plank left + right, 60 s each |
 | Sit-ups one-sided | 4 × 25, 2 × 16.25 kg | in range | if 25 are easy: heavier, 3 × 15–20 |
 | Sit-ups central | 2 × 30 | too many reps | heavier, 3 × 12–20 |
 | Russian twist | 6 × 25, 5 kg | too light, too many sets | 3–4 × 12–20, 10–15 kg |

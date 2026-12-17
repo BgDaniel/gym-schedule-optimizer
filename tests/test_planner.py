@@ -24,14 +24,14 @@ def days(planner):
 def test_exercise_list_is_valid():
     ex = load_exercises()
     assert len(ex) >= 20
-    assert all(e.reps_min and e.reps_max and e.rir for e in ex if e.kind == "main")
+    assert all((e.reps_min and e.reps_max or e.hold_s) and e.rir for e in ex if e.kind == "main")
     assert {e.kind for e in ex} == {"warmup", "main"}
 
 
 def test_warmup_shortened_to_plan_length():
-    plank = next(e for e in load_exercises() if e.id == "warmup_forearm_plank")
-    assert plank.fit_to(300).duration_s() <= 300
-    assert plank.fit_to(3600) is plank
+    rope = next(e for e in load_exercises() if e.id == "warmup_jump_rope")
+    assert rope.fit_to(120).duration_s() <= 120
+    assert rope.fit_to(3600) is rope
 
 
 def test_plan_configs(tmp_path):
@@ -64,7 +64,8 @@ def test_session_length_and_warmup(planner, days):
 
 def test_warmups_alternate(days):
     warm = [d.warmup for d in days if d.is_training]
-    assert all(a != b for a, b in zip(warm, warm[1:]))
+    n = len({e.id for e in load_exercises() if e.kind == "warmup" and e.enabled})
+    assert all((a != b) if n > 1 else (a == b) for a, b in zip(warm, warm[1:]))
 
 
 def test_recovery_and_rest_days(planner, days):

@@ -16,20 +16,20 @@
       "reps_max": null,
       "rir": "",
       "each_side": false,
-      "hold_s": 600,
+      "hold_s": 300,
       "weight_kg": null,
       "weight_count": 1,
       "equipment": "Bodyweight",
-      "set_duration_s": 600,
+      "set_duration_s": 300,
       "rest_s": 0,
       "group": "warmup_jump_rope",
       "kind": "warmup",
       "enabled": true,
-      "notes": "Warm-up a – every other session."
+      "notes": "Warm-up before every session, 5 min easy to moderate. Then 1–2 light sets of the first heavy exercise (about 50 % of the weight)."
     },
     {
       "id": "warmup_forearm_plank",
-      "name": "Plank circuit (2 × forearm plank, 2 × side plank per side)",
+      "name": "Plank circuit (forearm plank, side plank left and right)",
       "primary": [
         "core",
         "obliques"
@@ -38,21 +38,21 @@
         "glutes",
         "shoulders"
       ],
-      "sets": 6,
+      "sets": 3,
       "reps_min": null,
       "reps_max": null,
-      "rir": "",
+      "rir": "1",
       "each_side": false,
-      "hold_s": 120,
+      "hold_s": 60,
       "weight_kg": null,
       "weight_count": 1,
-      "equipment": "Bodyweight, mat",
-      "set_duration_s": 120,
-      "rest_s": 20,
+      "equipment": "Bodyweight, mat (weighted vest later)",
+      "set_duration_s": 210,
+      "rest_s": 60,
       "group": "warmup_forearm_plank",
-      "kind": "warmup",
+      "kind": "main",
       "enabled": true,
-      "notes": "Warm-up b – every other session. 6 holds of 2 min in this order: forearm plank – side plank left – side plank right – forearm plank – side plank left – side plank right; 20 s to switch."
+      "notes": "3 rounds, each: forearm plank 60 s – side plank left 60 s – side plank right 60 s, about 15 s to switch; 60 s rest between rounds. The last 10 s of each hold should be hard; if 60 s is easy, add the weighted vest instead of holding longer."
     },
     {
       "id": "situps_one_sided_db",

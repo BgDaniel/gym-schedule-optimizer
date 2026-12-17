@@ -5,7 +5,7 @@
       "id": "standard",
       "name": "Standard",
       "max_session_minutes": 70,
-      "max_warmup_minutes": 14,
+      "max_warmup_minutes": 5,
       "muscle_weights": {
         "chest": 1.15,
         "shoulders": 1.0,
