@@ -132,33 +132,6 @@
       "notes": ""
     },
     {
-      "id": "side_plank_hip_raise",
-      "name": "Side plank hip raises",
-      "primary": [
-        "obliques"
-      ],
-      "secondary": [
-        "glutes",
-        "core",
-        "shoulders"
-      ],
-      "sets": 3,
-      "reps_min": 10,
-      "reps_max": 20,
-      "rir": "1",
-      "each_side": true,
-      "hold_s": null,
-      "weight_kg": null,
-      "weight_count": 1,
-      "equipment": "Bodyweight / plate on the hip",
-      "set_duration_s": 85,
-      "rest_s": 60,
-      "group": "side_plank_hip_raise",
-      "kind": "main",
-      "enabled": true,
-      "notes": "Side plank on the forearm, lower the hip and push it up sideways. EMG: side bridge strongly activates obliques and gluteus medius (Ekstrom et al. 2007). Add a plate on the hip if 20 reps are easy."
-    },
-    {
       "id": "biceps_curls_db",
       "name": "Biceps curls (dumbbells)",
       "primary": [
