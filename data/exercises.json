@@ -44,7 +44,7 @@
       "rir": "1",
       "each_side": false,
       "hold_s": 60,
-      "weight_kg": 12.0,
+      "weight_kg": 10.0,
       "weight_count": 1,
       "equipment": "Weighted vest, mat",
       "set_duration_s": 210,
@@ -52,7 +52,7 @@
       "group": "warmup_forearm_plank",
       "kind": "main",
       "enabled": true,
-      "notes": "3 rounds, each: forearm plank 60 s – side plank left 60 s – side plank right 60 s, about 15 s to switch; 60 s rest between rounds. Weighted vest 12 kg. The last 10 s of each hold should be hard; if 60 s is easy, add 1–2 kg instead of holding longer. If a side plank does not reach 60 s, finish it without the vest."
+      "notes": "3 rounds, each: forearm plank 60 s – side plank left 60 s – side plank right 60 s, about 15 s to switch; 60 s rest between rounds. Weighted vest 10 kg. The last 10 s of each hold should be hard; if 60 s is easy, add 1–2 kg instead of holding longer. If a side plank does not reach 60 s, finish it without the vest."
     },
     {
       "id": "situps_one_sided_db",
