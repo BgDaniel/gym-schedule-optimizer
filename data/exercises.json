@@ -121,7 +121,7 @@
       "rir": "1",
       "each_side": true,
       "hold_s": null,
-      "weight_kg": 5,
+      "weight_kg": 10.0,
       "weight_count": 1,
       "equipment": "Weight plate",
       "set_duration_s": 85,
@@ -129,7 +129,7 @@
       "group": "russian_twist",
       "kind": "main",
       "enabled": true,
-      "notes": "5 kg is probably too light for 10–20 reps per side – increase the weight until the set ends in the range."
+      "notes": ""
     },
     {
       "id": "side_plank_hip_raise",
