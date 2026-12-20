@@ -133,7 +133,7 @@
     },
     {
       "id": "biceps_curls_db",
-      "name": "Biceps curls (dumbbells)",
+      "name": "Biceps curls (one dumbbell, both hands)",
       "primary": [
         "biceps"
       ],
@@ -146,15 +146,15 @@
       "rir": "0-1",
       "each_side": false,
       "hold_s": null,
-      "weight_kg": 11.25,
-      "weight_count": 2,
-      "equipment": "Dumbbells",
+      "weight_kg": 23.5,
+      "weight_count": 1,
+      "equipment": "Dumbbell, held with both hands",
       "set_duration_s": 50,
       "rest_s": 90,
       "group": "biceps_curls_db",
       "kind": "main",
       "enabled": true,
-      "notes": ""
+      "notes": "One 23.5 kg dumbbell held at the handle (or the plates) with both hands; elbows at the sides, no swinging."
     },
     {
       "id": "biceps_curls_barbell",
