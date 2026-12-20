@@ -550,7 +550,7 @@
     },
     {
       "id": "db_romanian_deadlift",
-      "name": "Romanian deadlift (dumbbells)",
+      "name": "Romanian deadlift (barbell)",
       "primary": [
         "hamstrings",
         "lower_back"
@@ -565,15 +565,15 @@
       "rir": "1-2",
       "each_side": false,
       "hold_s": null,
-      "weight_kg": null,
+      "weight_kg": 15.0,
       "weight_count": 2,
-      "equipment": "Dumbbells",
+      "equipment": "Barbell",
       "set_duration_s": 50,
       "rest_s": 180,
       "group": "db_romanian_deadlift",
       "kind": "main",
       "enabled": true,
-      "notes": "Hip hinge, knees slightly bent, flat back. Erector spinae as active as in 45° back extensions (JSSM 2021); hamstrings most active (deadlift EMG review, PubMed 32107499). Single-leg version if the dumbbells get too light."
+      "notes": "Knees slightly bent and fixed, push the hips back, bar close to the thighs, flat back. Lower slowly (3 s) until a clear stretch in the back of the thighs – about knee to mid-shin, only as far as the back stays flat; hold 1 s. Start 2 × 15 kg plates."
     },
     {
       "id": "db_step_up",
