@@ -512,7 +512,7 @@
       "rir": "1-2",
       "each_side": true,
       "hold_s": null,
-      "weight_kg": 12.5,
+      "weight_kg": 15.0,
       "weight_count": 2,
       "equipment": "Dumbbells",
       "set_duration_s": 77,
@@ -520,7 +520,7 @@
       "group": "bulgarian_split_squat",
       "kind": "main",
       "enabled": true,
-      "notes": "For 6–12 reps per leg probably much heavier than 2 × 12.5 kg."
+      "notes": ""
     },
     {
       "id": "goblet_squat",
