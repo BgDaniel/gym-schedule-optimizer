@@ -144,13 +144,16 @@ def _solve_week(exercises, settings: Settings, seed, history, previous_weeks, pr
     # duration and training-day link
     for d in days:
         prob += pulp.lpSum(e.duration_s(tr) * x[e.id, d] for e in main) <= budget, f"time_{d}"
-        if d not in settings.available_weekdays:
+        if d not in settings.available_weekdays and d not in (fixed or {}):   # past days stay as trained
             prob += t[d] == 0, f"unavailable_{d}"
         for e in main:
             prob += x[e.id, d] <= t[d]
         prob += t[d] <= pulp.lpSum(x[e.id, d] for e in main), f"nonempty_{d}"
     prob += pulp.lpSum(t.values()) <= settings.max_training_days, "max_days"
-    prob += pulp.lpSum(t.values()) >= min(settings.min_training_days, len(settings.available_weekdays)), "min_days"
+    # at least min_training_days, as far as the days still open allow (settings may change mid-week)
+    reachable = sum(1 for d, ids in (fixed or {}).items() if ids) + sum(
+        1 for d in days if d not in (fixed or {}) and d in settings.available_weekdays)
+    prob += pulp.lpSum(t.values()) >= min(settings.min_training_days, reachable), "min_days"
 
     # consecutive training days, including the end of the history
     seq = [(None, 1 if day else 0) for day in history] + [(d, None) for d in days]

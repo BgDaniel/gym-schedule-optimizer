@@ -137,3 +137,19 @@ def test_past_days_kept_when_an_exercise_is_deleted(tmp_path):
     path.write_text(json.dumps(raw), encoding="utf-8")
     after = Planner(exercises_path=path, plans_dir=tmp_path, today=date(2026, 12, 10)).week(ws)
     assert after.days[:3] == before.days[:3]                             # Mon-Wed unchanged
+
+
+def test_past_days_kept_when_rest_days_change(tmp_path):
+    import json
+    from gym_schedule.settings import load_settings
+    p = Planner(plans_dir=tmp_path, today=date(2026, 12, 10))           # Thursday
+    ws = date(2026, 12, 7)
+    before = p.week(ws)
+    trained = next(k for k, d in enumerate(before.days[:3]) if d.is_training)
+    s = load_settings()
+    s.available_weekdays = [d for d in range(7) if d != trained]          # a past training day becomes a rest day
+    s.max_consecutive_days = 6
+    path = tmp_path / "settings.json"
+    path.write_text(json.dumps(s.to_dict()), encoding="utf-8")
+    after = Planner(settings_path=path, plans_dir=tmp_path, today=date(2026, 12, 10)).week(ws)
+    assert after.days[:3] == before.days[:3]

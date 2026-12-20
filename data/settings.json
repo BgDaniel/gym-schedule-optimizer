@@ -4,11 +4,10 @@
   "transition_s": 60,
   "max_training_days": 5,
   "min_training_days": 3,
-  "max_consecutive_days": 3,
+  "max_consecutive_days": 6,
   "available_weekdays": [
     0,
     1,
-    2,
     3,
     4,
     5,
