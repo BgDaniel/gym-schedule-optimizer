@@ -224,3 +224,6 @@ data/training_log.sqlite
 # accounts of the hosted app, server secrets
 data/users/
 deploy/secrets.toml
+
+# local app screenshots
+snapshots/
