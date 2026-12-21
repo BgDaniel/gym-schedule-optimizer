@@ -15,6 +15,7 @@ Hard constraints
     * at most max_consecutive_days training days in a row (incl. history)
     * at most one variant of an exercise group per day, at most max_per_week_per_group per week
     * every exercise group at least once within coverage_weeks weeks (if infeasible: soft, see below)
+    * optional per exercise: at least min_per_week times per week (soft, same weight as a missing group)
     * optional focus: sum_m y[m,d] <= max_muscle_groups_per_day
 
 Objective (minimised, all soft). Muscle weights w_m of the training plan scale the targets
@@ -169,12 +170,17 @@ def _solve_week(exercises, settings: Settings, seed, history, previous_weeks, pr
     groups: dict[str, list[Exercise]] = defaultdict(list)
     for e in main:
         groups[e.group].append(e)
-    missing = {}
+    missing, minimum = {}, {}
     for g, members in groups.items():
         for d in days:
             prob += pulp.lpSum(x[e.id, d] for e in members) <= 1, f"grp_{g}_{d}"
         total = pulp.lpSum(x[e.id, d] for e in members for d in days)
         prob += total <= settings.max_per_week_per_group, f"grp_week_{g}"
+        wanted = min(max(e.min_per_week for e in members), settings.max_per_week_per_group)
+        if wanted:                                  # requested minimum frequency (soft)
+            under = pulp.LpVariable(f"under_{g}", lowBound=0)
+            prob += under >= wanted - total
+            minimum[g] = under
         # coverage: a group not done in the last coverage_weeks - 1 weeks must be done this week
         recent = previous_weeks[: max(0, settings.coverage_weeks - 1)]
         if any(e.id in day for wk in recent for day in wk for e in members):
@@ -286,6 +292,7 @@ def _solve_week(exercises, settings: Settings, seed, history, previous_weeks, pr
     for d in days:
         terms.append((W_SAME_DAYS * last_days[d] + settings.variety * rng.random()) * t[d])
     terms += [W_MISSING_GROUP * v for v in missing.values()]
+    terms += [W_MISSING_GROUP * v for v in minimum.values()]
     prob += pulp.lpSum(terms)
 
     solver = _solver(settings.solver_time_limit_s)

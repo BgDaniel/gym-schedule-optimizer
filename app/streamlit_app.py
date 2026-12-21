@@ -753,9 +753,12 @@ def _exercise_dialog(ex_id: str | None, muscle: str | None, kind: str = "main") 
         dur = c[2].number_input("Set duration [s]", 0, 1800, ex.set_duration_s if ex else 0, 5,
                                 help="0 = estimate from the reps (3 s per rep, doubled per side) or the hold time")
         enabled = c[3].toggle("Active", ex.enabled if ex else True, help="inactive exercises are not planned")
-        group = st.text_input("Group", ex.group if ex else "",
-                              help="variants of the same exercise share a group: at most one of them per day; "
-                                   "empty = own group")
+        c = st.columns([3, 1])
+        group = c[0].text_input("Group", ex.group if ex else "",
+                                help="variants of the same exercise share a group: at most one of them per day; "
+                                     "empty = own group")
+        min_week = c[1].number_input("Min. per week", 0, 7, ex.min_per_week if ex else 0,
+                                     help="plan the exercise (group) at least this often per week; 0 = no minimum")
         notes = st.text_area("Notes", ex.notes if ex else "", height=80)
         save = st.form_submit_button("Save", type="primary", icon=":material/save:")
     if save:
@@ -774,7 +777,7 @@ def _exercise_dialog(ex_id: str | None, muscle: str | None, kind: str = "main") 
                             rir.strip(), bool(each), int(hold) or None,
                             float(weight) if weight else None, int(count), equipment.strip() or "Bodyweight",
                             set_dur, int(rest), _slug(group) if group.strip() else new_id, kind_sel,
-                            bool(enabled), notes.strip())
+                            bool(enabled), notes.strip(), int(min_week))
             items = [item if e.id == new_id else e for e in exercises] if ex else exercises + [item]
             save_exercises(items)
             Planner().clear_future()

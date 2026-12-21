@@ -153,3 +153,17 @@ def test_past_days_kept_when_rest_days_change(tmp_path):
     path.write_text(json.dumps(s.to_dict()), encoding="utf-8")
     after = Planner(settings_path=path, plans_dir=tmp_path, today=date(2026, 12, 10)).week(ws)
     assert after.days[:3] == before.days[:3]
+
+
+def test_min_per_week(tmp_path):
+    import json
+    raw = [e.to_dict() for e in load_exercises()]
+    for e in raw:
+        if e["id"] == "db_chest_fly":
+            e["min_per_week"] = 1
+    path = tmp_path / "exercises.json"
+    path.write_text(json.dumps(raw), encoding="utf-8")
+    p = Planner(exercises_path=path, plans_dir=tmp_path, today=date(2026, 12, 5))
+    for k in range(3):
+        week = p.week(p.settings.anchor + timedelta(days=7 * k))
+        assert any("db_chest_fly" in d.exercises for d in week.days)
