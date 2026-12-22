@@ -352,7 +352,7 @@
       "rir": "1-2",
       "each_side": false,
       "hold_s": null,
-      "weight_kg": 8.0,
+      "weight_kg": 16.0,
       "weight_count": 1,
       "equipment": "Weighted vest",
       "set_duration_s": 40,
@@ -360,7 +360,7 @@
       "group": "inverted_pushups",
       "kind": "main",
       "enabled": true,
-      "notes": "With the weighted vest (start 8 kg). Above 15 reps: +2 kg next time, then +1 kg per week. Without a vest: 2 × 25."
+      "notes": "With the weighted vest (16 kg). Above 15 reps: +2 kg next time, then +1 kg per week. Without a vest: 2 × 25."
     },
     {
       "id": "pullup_narrow_overhand",
