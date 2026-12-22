@@ -66,12 +66,13 @@ def monday(d: date) -> date:
     return d - timedelta(days=d.weekday())
 
 
+MODEL_VERSION = "2"   # bump when the optimisation model changes, so cached current/future weeks are re-solved
 PLAN_NEUTRAL_FIELDS = ("weight_kg", "weight_count", "equipment", "notes")  # editing these keeps the plan
 
 
 def fingerprint(exercises: list[Exercise], settings: Settings) -> str:
     items = [{k: v for k, v in e.to_dict().items() if k not in PLAN_NEUTRAL_FIELDS} for e in exercises]
-    raw = json.dumps(items, sort_keys=True) + settings.fingerprint()
+    raw = json.dumps(items, sort_keys=True) + settings.fingerprint() + MODEL_VERSION
     return hashlib.sha1(raw.encode()).hexdigest()[:12]
 
 

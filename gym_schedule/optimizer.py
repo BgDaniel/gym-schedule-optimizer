@@ -20,7 +20,8 @@ Hard constraints
 
 Objective (minimised, all soft). Muscle weights w_m of the training plan scale the targets
 (target_m = w_m * weekly_target_sets); groups with w_m = 0 are not balanced.
-    * shortfall of this week's weighted sets below target_m, excess above w_m * weekly_max_sets
+    * shortfall of this week's weighted sets below target_m, mild penalty above target_m,
+      stronger one above w_m * weekly_max_sets
     * excess above session_max_sets per muscle group and session
     * balance over a rolling window of the last balance_window_weeks weeks (incl. this one):
       |(V_prev_m + V_m) / (n * target_m) - mean| per balanced group  (balanced over time)
@@ -49,6 +50,7 @@ from gym_schedule.settings import Settings
 
 W_SHORTFALL = 10.0
 W_EXCESS = 6.0
+W_OVER_TARGET = 4.0    # per weighted set above the target (mild; W_EXCESS adds on top above weekly_max_sets)
 W_SESSION_EXCESS = 3.0
 W_BALANCE = 25.0       # per balanced group, on |relative rolling volume - mean|
 W_FREQUENCY = 3.0      # per missing training day below 2 per muscle group and week
@@ -233,9 +235,11 @@ def _solve_week(exercises, settings: Settings, seed, history, previous_weeks, pr
         eff[m] = max(1e-6, min(tm, cap.get(m, 0.0)))   # reachable target
         short = pulp.LpVariable(f"short_{m}", lowBound=0)
         excess = pulp.LpVariable(f"excess_{m}", lowBound=0)
+        over = pulp.LpVariable(f"over_{m}", lowBound=0)
         prob += short >= tm - vol[m]
         prob += excess >= vol[m] - upper * weights[m]
-        terms += [W_SHORTFALL * short, W_EXCESS * excess]
+        prob += over >= vol[m] - tm
+        terms += [W_SHORTFALL * short, W_EXCESS * excess, W_OVER_TARGET * over]
         rel[m] = (vol[m] + prior_volume.get(m, 0.0)) * (1.0 / (n_win * eff[m]))
         if m in muscles:
             freq = pulp.LpVariable(f"freq_{m}", lowBound=0)

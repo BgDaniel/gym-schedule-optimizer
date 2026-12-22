@@ -64,7 +64,8 @@ Objective (minimised)
 
 ```
 10 · Σ_m max(0, w_m V* − V_m)                      shortfall below the weekly target
-+ 6 · Σ_m max(0, V_m − w_m V̄)                      excess above the weekly upper limit
++ 4 · Σ_m max(0, V_m − w_m V*)                      sets above the weekly target (the target is a set point, not a floor)
++ 6 · Σ_m max(0, V_m − w_m V̄)                      in addition: excess above the weekly upper limit
 + 3 · Σ_{m,d} max(0, Σ_e a_{e,m} x_{e,d} − s̄)        too many sets for one muscle in one session
 + 25 · Σ_m | V_m / V*_m − mean |                    balance between the muscle groups
 + 10 · Σ_{m,d<6} | R_{m,d} − V_m | / V*_m            rolling 7-day volume R close to this week's volume
