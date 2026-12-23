@@ -78,6 +78,7 @@ in the list in all four variants (wide/narrow, overhand/underhand). Remaining ga
 |---|---|---|
 | Dumbbell pullover | chest clearly more active than lats ([Marchetti & Uchida 2011; review](https://pmc.ncbi.nlm.nih.gov/articles/PMC9362894)) | lats → secondary |
 | Reverse hyperextensions | glutes and hamstrings move, lower back stabilises ([Cuthbert et al. 2021](https://www.pubmed.gov/34027916/)) | hamstrings → primary, lower back → secondary |
+| Nordic hamstring curl (added 23.12.) | builds the hamstrings, especially the biceps femoris (Bourne et al. 2017) | hamstrings primary |
 | Single-leg glute bridge | at 90° knee angle: hamstrings ~75 %, glutes ~51 % MVIC ([PMC5534144](https://pmc.ncbi.nlm.nih.gov/articles/PMC5534144)) | hamstrings → primary |
 | Ab wheel rollout | rectus and obliques plus lats strongly active ([Escamilla et al. 2010](https://pubmed.ncbi.nlm.nih.gov/20436242/)) | obliques added |
 | Renegade row | no dedicated study; one-arm rows load the core against rotation ([McGill et al. 2009](https://pubmed.ncbi.nlm.nih.gov/19197209/)) | obliques added |

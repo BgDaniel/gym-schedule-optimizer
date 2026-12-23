@@ -287,6 +287,30 @@
       "notes": "EMG: glutes and hamstrings move, the lower back stabilises (Cuthbert et al. 2021)."
     },
     {
+      "id": "nordic_curl",
+      "name": "Nordic hamstring curl",
+      "primary": [
+        "hamstrings"
+      ],
+      "secondary": [],
+      "sets": 3,
+      "reps_min": 4,
+      "reps_max": 8,
+      "rir": "1-2",
+      "each_side": false,
+      "hold_s": null,
+      "weight_kg": null,
+      "weight_count": 1,
+      "equipment": "Feet anchored under the sofa, cushion under the knees",
+      "set_duration_s": 45,
+      "rest_s": 120,
+      "group": "nordic_curl",
+      "kind": "main",
+      "enabled": true,
+      "notes": "Kneel, feet anchored. Lower the upper body as slowly as possible (3-5 s) with straight hips, catch yourself with the hands, push back up. Too hard: shorter range or a band around the chest. Builds the hamstrings, especially the biceps femoris (Bourne et al. 2017).",
+      "min_per_week": 0
+    },
+    {
       "id": "lateral_raise_band",
       "name": "Lateral raise (resistance band)",
       "primary": [
