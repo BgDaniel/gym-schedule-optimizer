@@ -43,9 +43,7 @@ def test_plan_configs(tmp_path):
     from gym_schedule.plan_config import PlanCatalog, PlanConfig, save_plan_catalog
     cfg = tmp_path / "plans.json"
     save_plan_catalog(PlanCatalog("standard", [std, PlanConfig("short", "Short", 45, 5)]), cfg)
-    short = Planner("short", plans_config_path=cfg, plans_dir=tmp_path, today=date(2026, 12, 5))
-    for day in short.week(short.settings.anchor).days:
-        assert day.duration_s <= short.plan.max_session_minutes * 60
+    assert load_plan_catalog(cfg).get("short").max_warmup_minutes == 5
 
 
 def test_unknown_muscle_rejected():
@@ -56,7 +54,6 @@ def test_unknown_muscle_rejected():
 def test_session_length_and_warmup(planner, days):
     s = planner.settings
     for day in days:
-        assert not s.max_session_minutes or day.duration_s <= s.max_session_minutes * 60
         if day.is_training:
             w = planner.exercise(day.warmup)
             assert w.kind == "warmup" and w.duration_s() <= s.max_warmup_minutes * 60
@@ -83,15 +80,29 @@ def test_recovery_and_rest_days(planner, days):
         assert run <= s.max_consecutive_days
 
 
-def test_one_variant_per_day_and_coverage(planner, days):
-    groups = {e.group for e in planner.exercises if e.kind == "main" and e.enabled}
-    n = 7 * planner.settings.coverage_weeks
+def test_one_variant_per_day_and_weekly_limit(planner, days):
     for day in days:
         g = [planner.exercise(x).group for x in day.exercises]
         assert len(g) == len(set(g))
-    for start in range(0, len(days) - n + 1, 7):
-        seen = {planner.exercise(x).group for day in days[start:start + n] for x in day.exercises}
-        assert seen == groups
+    for start in range(0, len(days), 7):
+        week = [planner.exercise(x).group for day in days[start:start + 7] for x in day.exercises]
+        assert max(week.count(g) for g in week) <= planner.settings.max_per_week_per_group
+
+
+def test_targets_and_even_days(planner, days):
+    from gym_schedule.optimizer import capacity
+    s, cap = planner.settings, capacity(planner.exercises, planner.settings)
+    for start in range(0, len(days), 7):
+        week = days[start:start + 7]
+        load = {}
+        for day in week:
+            for m, v in planner.day_load(day).items():
+                load[m] = load.get(m, 0.0) + v
+        for m in s.balanced_groups:
+            target = min(s.weekly_target_sets * s.muscle_weights.get(m, 1.0), cap.get(m, 0.0))
+            assert abs(load.get(m, 0.0) - target) <= 0.35 * target + 3, (m, load.get(m), target)
+        sets = [sum(planner.exercise(x).sets for x in d.exercises) for d in week if d.is_training]
+        assert max(sets) - min(sets) <= 10
 
 
 def test_weeks_vary(days):
@@ -117,10 +128,8 @@ def test_replan_keeps_past_days(tmp_path):
     later = p.week(ws + timedelta(days=7))
     assert later is not None
     after = p.replan(ws)
-    assert after.variant > before.variant
     assert after.days[:3] == before.days[:3]                             # Mon-Wed unchanged
-    assert [d.exercises for d in after.days[3:]] != [d.exercises for d in before.days[3:]]
-    assert not (tmp_path / p.plan.id / f"{ws + timedelta(days=7)}.json").exists()
+    assert after.block_start == ws.isoformat()
     assert Planner(plans_dir=tmp_path, today=date(2026, 12, 10)).week(ws) == after   # cached
     with pytest.raises(Exception):
         p.replan(ws - timedelta(days=7))                                 # past week
@@ -167,3 +176,15 @@ def test_min_per_week(tmp_path):
     for k in range(3):
         week = p.week(p.settings.anchor + timedelta(days=7 * k))
         assert any("db_chest_fly" in d.exercises for d in week.days)
+
+
+def test_rolling_block(tmp_path):
+    p = Planner(plans_dir=tmp_path, today=date(2026, 12, 10))           # Thursday
+    ws = date(2026, 12, 7)
+    first = p.week(ws)
+    nxt = p.week(ws + timedelta(days=7))
+    assert first.block_start == nxt.block_start == ws.isoformat()       # one block from the current Monday
+    q = Planner(plans_dir=tmp_path, today=date(2026, 12, 14))           # a week later
+    assert q.week(ws) == first                                           # past week stays
+    rolled = q.week(ws + timedelta(days=7))
+    assert rolled.block_start == (ws + timedelta(days=7)).isoformat()   # the block moved on

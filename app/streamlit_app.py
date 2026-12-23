@@ -14,7 +14,7 @@ Pages
 * Training plans: plan configurations (session length, warm-up, muscle weights, training days, focus).
 * Muscle groups: exercises per muscle group, reachable weekly sets, add / edit exercises per group.
 * Exercises: the exercise list (data/exercises.json) as an editable table.
-* Settings: recovery times, volume targets, variety.
+* Settings: recovery times, volume targets, rest days.
 """
 
 from __future__ import annotations
@@ -131,7 +131,7 @@ def _get_week(planner: Planner, week_start: date) -> WeekPlan | None:
 
 
 def _replan_button(planner: Planner, week_start: date, container=st) -> None:
-    """Button: optimise the rest of the week again (days already past, and today once trained, stay)."""
+    """Button: optimise the rolling 4-week plan again (days already past, and today once trained, stay)."""
     today = date.today()
     past = week_start + timedelta(days=7) <= monday(today)
     keep_today = bool(TrainingLog().workouts_on(today))
@@ -140,12 +140,12 @@ def _replan_button(planner: Planner, week_start: date, container=st) -> None:
     if container.button("Re-optimise", icon=":material/autorenew:", width="stretch", disabled=past,
                         key=f"replan_{week_start.isoformat()}",
                         help="Past weeks stay as they were." if past else
-                        f"Plan this week again with another variant. Kept: {kept}. Later weeks are re-planned "
-                        "on top of it."):
+                        f"Plan the next 4 weeks again from today on. Kept: {kept}. The result only changes "
+                        "if exercises or settings changed."):
         try:
-            with st.spinner("Re-optimising the week …"):
+            with st.spinner("Re-optimising the next 4 weeks (up to a minute) …"):
                 planner.replan(week_start, keep_today=keep_today)
-            st.toast("Week re-optimised.", icon=":material/autorenew:")
+            st.toast("Plan re-optimised.", icon=":material/autorenew:")
         except PlanningError as exc:
             st.error(str(exc))
 
@@ -270,9 +270,8 @@ def today_page() -> None:
     day = week.days[d.weekday()]
     is_today = " · today" if d == date.today() else ""
     _header("Training plan" + is_today, _fmt_date(d),
-            f"{planner.plan.name} · "
-            + (f"max. {planner.settings.max_session_minutes} min of exercises per session" if planner.settings.max_session_minutes
-               else "no time limit, sets spread evenly over the days") + f", warm-up "
+            f"{planner.plan.name} · rolling 4-week plan: weekly target sets per muscle group, sets spread evenly "
+            f"over the days, the exercises of a muscle group take turns · warm-up "
             f"(up to {planner.settings.max_warmup_minutes} min) on top · choose the weight so that each set ends inside the rep "
             f"range with the given reps in reserve")
     _plan_selector(planner, c4)
@@ -900,9 +899,6 @@ def _plan_form_fields(plan: PlanConfig, is_default: bool, key: str, columns=(2, 
     a, b, c = st.columns(list(columns), gap="large")
     v = {"name": a.text_input("Name", plan.name, key=f"{key}_name"),
          "description": a.text_area("Description", plan.description, key=f"{key}_desc", height=90),
-         "max_session_minutes": b.number_input("Max. exercise time per session [min]", 0, 240,
-                                               plan.max_session_minutes, 5, key=f"{key}_max",
-                                               help="without the warm-up – it comes on top; 0 = no time limit"),
          "max_warmup_minutes": b.number_input("Warm-up [min]", 0, 60, plan.max_warmup_minutes, 1,
                                               key=f"{key}_warm",
                                               help="longer warm-ups are shortened to this length"),
@@ -928,7 +924,7 @@ def _plan_form_fields(plan: PlanConfig, is_default: bool, key: str, columns=(2, 
     v["muscle_weights"] = {r["key"]: float(r["Weight"]) for r in w_ed.to_dict("records")}
     v["max_muscle_groups_per_day"] = int(focus) if focus_on else None
     v["min_training_days"], v["max_training_days"] = int(days[0]), int(days[1])
-    v["max_session_minutes"], v["max_warmup_minutes"] = int(v["max_session_minutes"]), int(v["max_warmup_minutes"])
+    v["max_session_minutes"], v["max_warmup_minutes"] = plan.max_session_minutes, int(v["max_warmup_minutes"])
     # keep "no own target" if the global default was left unchanged
     if plan.weekly_target_sets is None and float(v["weekly_target_sets"]) == global_target:
         v["weekly_target_sets"] = None
@@ -1027,13 +1023,10 @@ def settings_page() -> None:
     with st.form("settings"):
         c1, c2, c3 = st.columns(3, gap="large")
         with c1:
-            st.markdown("**Time and variety**")
-            st.caption("Session length and warm-up are part of the training plans.")
+            st.markdown("**Time**")
+            st.caption("There is no time limit; the duration is only an estimate. The warm-up length is part of "
+                       "the training plans.")
             trans = st.number_input("Changeover between exercises [s]", 0, 300, s.transition_s, 15)
-            variety = st.slider("Variety (randomness)", 0.0, 5.0, float(s.variety), 0.5,
-                                help="0 = always the mathematically best plan; higher = days and weeks vary more, "
-                                     "at the cost of some balance")
-            coverage = st.number_input("Every exercise at least once in … weeks", 1, 4, s.coverage_weeks)
         with c2:
             st.markdown("**Training and rest days**")
             st.caption("The number of training days is part of the training plans.")
@@ -1043,12 +1036,9 @@ def settings_page() -> None:
         with c3:
             st.markdown("**Volume**")
             target = st.number_input("Target: sets per muscle group and week", 1.0, 40.0, float(s.weekly_target_sets), 1.0)
-            upper = st.number_input("Upper limit per week", 1.0, 60.0, float(s.weekly_max_sets), 1.0)
             sess = st.number_input("Max. sets per muscle group and session", 1.0, 30.0, float(s.session_max_sets), 1.0)
             sec = st.slider("Weight of a set for a secondary muscle", 0.0, 1.0, float(s.secondary_weight), 0.05)
             per_week = st.number_input("Same exercise max. per week", 1, 7, s.max_per_week_per_group)
-            window = st.number_input("Balance over … weeks", 1, 8, s.balance_window_weeks,
-                                     help="1 = every week balanced on its own")
         st.markdown("**Recovery time per muscle group [h]**")
         rec = pd.DataFrame([{"key": k, "Muscle group": display_name(k), "Hours": v}
                             for k, v in s.recovery_hours.items()])
@@ -1057,14 +1047,13 @@ def settings_page() -> None:
                                     min_value=0, max_value=168, step=12)})
         c4, c5 = st.columns(2)
         anchor = c4.date_input("Plan start (Monday of the first week)", s.anchor, format="DD.MM.YYYY")
-        seed = c5.number_input("Variation (seed)", 0, 10_000, s.seed,
-                               help="another number = another, equally good plan")
+        seed = c5.number_input("Order of the exercises (seed)", 0, 10_000, s.seed,
+                               help="another number = another order of equally ranked exercises within a day")
         if st.form_submit_button("Save", type="primary", icon=":material/save:"):
             new = Settings.from_dict({
-                **s.to_dict(), "transition_s": int(trans), "variety": float(variety),
-                "coverage_weeks": int(coverage), "balance_window_weeks": int(window), "max_consecutive_days": int(cons),
+                **s.to_dict(), "transition_s": int(trans), "max_consecutive_days": int(cons),
                 "available_weekdays": sorted(avail), "weekly_target_sets": float(target),
-                "weekly_max_sets": float(max(upper, target)), "session_max_sets": float(sess),
+                "session_max_sets": float(sess),
                 "secondary_weight": float(sec), "max_per_week_per_group": int(per_week),
                 "recovery_hours": {r["key"]: int(r["Hours"]) for r in rec_ed.to_dict("records")},
                 "anchor_date": monday(anchor).isoformat(), "seed": int(seed)})

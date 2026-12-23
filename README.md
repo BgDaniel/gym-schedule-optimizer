@@ -1,8 +1,9 @@
 # gym-schedule-optimizer
 
 A daily training plan from an exercise list. A mixed-integer linear program (MILP) distributes the exercises
-over the week so that all muscle groups are trained in balance. It respects a maximum exercise time per
-session (e.g. 70 min; the warm-up comes on top), the recovery time of each muscle group and rest days.
+over a rolling 4-week plan so that every muscle group gets its weekly target sets, the sets are spread evenly
+over the days and the exercises of a muscle group take turns. It respects the recovery time of each muscle
+group and rest days; there is no time limit.
 The app uses the look of the BESS valuation app.
 
 ## Start
@@ -30,7 +31,7 @@ with Docker, HTTPS via Caddy and login via Amazon Cognito; every account has its
 * **Today:** choose the plan, date and the day's session (warm-up + exercises in order, sets, weight, duration),
   previous/next day, week overview, training mode with a stopwatch per exercise.
 * **Week:** seven days, sets per muscle group against the target, load per muscle group × day; "Re-optimise"
-  plans the rest of the week again (days already past stay).
+  plans the next 4 weeks again (days already past stay).
 * **Month:** rolling 7-day sum of the sets per muscle group.
 * **Training plans:** edit plans, create new ones (pre-filled dialog), delete them, set the default plan.
 * **Muscle groups:** target / planned / possible per muscle group; add, edit and delete muscle groups
@@ -49,7 +50,7 @@ with Docker, HTTPS via Caddy and login via Amazon Cognito; every account has its
 | `gym_schedule/muscles.py`, `data/muscle_groups.json` | muscle groups, recovery times with sources |
 | `gym_schedule/muscle_admin.py` | add, change and delete muscle groups consistently |
 | `gym_schedule/settings.py`, `data/settings.json` | settings |
-| `gym_schedule/optimizer.py` | the MILP for one week (PuLP, HiGHS/CBC) |
+| `gym_schedule/optimizer.py` | the MILP for a rolling 4-week block (PuLP, HiGHS/CBC) |
 | `gym_schedule/planner.py` | solve the weeks one after another, order within a day, alternate warm-ups, cache, re-plan |
 | `gym_schedule/training_log.py` | training log (SQLite): logged workouts and exercise times |
 | `gym_schedule/paths.py` | data folder: `data/` locally, one folder per account in the hosted app |

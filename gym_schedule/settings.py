@@ -16,7 +16,7 @@ DEFAULT_SETTINGS = REPO_DATA / "settings.json"        # the template; the curren
 
 @dataclass
 class Settings:
-    max_session_minutes: int = 75            # exercise time per session, warm-up NOT included; 0 = no limit
+    max_session_minutes: int = 75            # not used by the optimiser any more (no time limit)
     max_warmup_minutes: int = 10             # every session starts with one warm-up of at most this length
     transition_s: int = 60                   # changing between exercises
     max_training_days: int = 5               # per week
@@ -24,19 +24,19 @@ class Settings:
     max_consecutive_days: int = 3            # then a rest day is forced
     available_weekdays: list[int] = field(default_factory=lambda: [0, 1, 2, 3, 4, 5, 6])  # 0 = Monday
     weekly_target_sets: float = 16.0         # weighted sets per balanced muscle group and week (advanced: 12-20+)
-    weekly_max_sets: float = 20.0            # above this the model is penalised
+    weekly_max_sets: float = 20.0            # not used by the optimiser any more (the target is aimed at from both sides)
     session_max_sets: float = 11.0           # weighted sets per muscle group in one session (plateau ~11)
     secondary_weight: float = 0.5            # a set counts this much for a secondary muscle
-    coverage_weeks: int = 2                  # every exercise (group) at least once within this many weeks
+    coverage_weeks: int = 2                  # not used by the optimiser any more
     max_per_week_per_group: int = 2          # how often the same exercise (group) per week
     recovery_hours: dict[str, int] = field(default_factory=lambda: dict(DEFAULT_RECOVERY_HOURS))
     balanced_groups: list[str] = field(default_factory=lambda: list(BALANCED_GROUPS))
     muscle_weights: dict[str, float] = field(default_factory=dict)  # set by the training plan; missing = 1
     max_muscle_groups_per_day: int | None = None  # set by the training plan (focus), None = no limit
-    balance_window_weeks: int = 1            # balance per week (1) or rolling over n weeks
-    variety: float = 1.5                     # 0 = no randomness; higher = days/weeks vary more
+    balance_window_weeks: int = 1            # not used by the optimiser any more
+    variety: float = 1.5                     # not used by the optimiser any more (no randomness)
     anchor_date: str = "2026-11-30"          # Monday of the first planned week
-    seed: int = 7                            # changes the variation between equivalent plans
+    seed: int = 7                            # order of equally ranked exercises within a day
     solver_time_limit_s: int = 20
 
     @property

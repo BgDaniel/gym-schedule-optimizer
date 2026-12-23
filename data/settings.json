@@ -57,5 +57,5 @@
   "variety": 1.5,
   "anchor_date": "2026-11-30",
   "seed": 7,
-  "solver_time_limit_s": 20
+  "solver_time_limit_s": 60
 }

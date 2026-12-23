@@ -4,7 +4,7 @@ A training plan is a named configuration that is selected in the app. It overrid
 global settings (data/settings.json); everything else (recovery times, training days, ...) stays global.
 
 Fields of a plan (more can be added: add a field here and apply it in ``PlanConfig.apply``):
-* max_session_minutes  - maximum exercise time of one session (the warm-up comes on top); 0 = no limit
+* max_session_minutes  - not used by the optimiser any more (there is no time limit); kept for old files
 * max_warmup_minutes   - length of the warm-up; longer warm-ups are shortened to it
 * muscle_weights       - relative weight per muscle group: 1 = normal, 2 = double volume,
                          0 = not balanced (only trained as a side effect); missing groups count 1
