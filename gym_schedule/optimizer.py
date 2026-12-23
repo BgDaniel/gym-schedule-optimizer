@@ -6,7 +6,7 @@ Decision variables (d = day of the week 0..6, e = exercise, m = muscle group, g 
     y[m,d]  1 if muscle group m is a *primary* muscle of an exercise on day d
 
 Hard constraints
-    * duration:  sum_e dur_e x[e,d] <= max_session   (exercise time per session; the warm-up of
+    * duration:  sum_e dur_e x[e,d] <= max_session, if a limit is set (0 = none; the warm-up of
                  <= max_warmup_minutes, alternating, comes on top and does not count)
     * recovery:  y[m,d] + y[m,d'] <= 1 for 0 < d' - d < ceil(recovery_h[m] / 24),
                  also across the boundary to the previous week (history)
@@ -30,7 +30,9 @@ Objective (minimised, all soft). Muscle weights w_m of the training plan scale t
     * rolling 7-day volume across the week boundary close to this week's volume (smooth over time)
     * each balanced muscle group on fewer than 2 days of the week
     * exercise groups that do not appear in the week at all (only if "at least once" is infeasible)
-    * short training days (below SHORT_DAY_SHARE of the allowed time) -> similar session lengths
+    * the sets of every training day deviating from the week's average training day -> even distribution
+    * recovery broken across the week boundary (end of this week vs. the start of this week, as a
+      stand-in for next week) -> next Monday is not starved
     * variety: the same exercise on the same weekday as in the last weeks, training on the same
       weekdays as last week, plus a seeded random term of weight ``settings.variety`` on every
       exercise-day and training-day choice -> days and weeks do not repeat
@@ -55,8 +57,8 @@ W_SESSION_EXCESS = 3.0
 W_BALANCE = 25.0       # per balanced group, on |relative rolling volume - mean|
 W_FREQUENCY = 3.0      # per missing training day below 2 per muscle group and week
 W_MISSING_GROUP = 15.0
-W_SHORT_DAY = 1.0      # per minute a training day is shorter than SHORT_DAY_SHARE of the allowed time
-SHORT_DAY_SHARE = 0.8
+W_EVEN_DAYS = 3.0      # per set a training day deviates from the week's average training day
+W_WRAP = 5.0           # per muscle group whose recovery would be broken across the week boundary
 W_REPEAT = 3.0         # same exercise on the same weekday as last week (halved for the week before)
 W_SAME_DAYS = 1.0      # training on the same weekday as last week
 W_ROLLING = 10.0        # per balanced group and day, on |rolling 7-day volume - this week's volume| (relative)
@@ -132,7 +134,7 @@ def _solve_week(exercises, settings: Settings, seed, history, previous_weeks, pr
         raise PlanningError("No active exercises.")
     days = range(7)
     tr = settings.transition_s
-    budget = settings.max_session_minutes * 60      # exercise time only, the warm-up comes on top
+    budget = settings.max_session_minutes * 60      # exercise time only (warm-up on top); 0 = no time limit
     sw = settings.secondary_weight
     loads = {e.id: e.load(sw) for e in main}
 
@@ -146,7 +148,8 @@ def _solve_week(exercises, settings: Settings, seed, history, previous_weeks, pr
 
     # duration and training-day link
     for d in days:
-        prob += pulp.lpSum(e.duration_s(tr) * x[e.id, d] for e in main) <= budget, f"time_{d}"
+        if budget:
+            prob += pulp.lpSum(e.duration_s(tr) * x[e.id, d] for e in main) <= budget, f"time_{d}"
         if d not in settings.available_weekdays and d not in (fixed or {}):   # past days stay as trained
             prob += t[d] == 0, f"unavailable_{d}"
         for e in main:
@@ -205,6 +208,7 @@ def _solve_week(exercises, settings: Settings, seed, history, previous_weeks, pr
         for d in days:
             prob += pulp.lpSum(y[m, d] for m in muscles) <= settings.max_muscle_groups_per_day, f"focus_{d}"
 
+    terms = []
     # recovery between days on which a muscle group is primary (also from the history)
     for m in muscles:
         k = max(1, math.ceil(settings.recovery_hours.get(m, 48) / 24))
@@ -213,6 +217,13 @@ def _solve_week(exercises, settings: Settings, seed, history, previous_weeks, pr
         for d in days:
             for d2 in range(d + 1, min(7, d + k)):
                 prob += y[m, d] + y[m, d2] <= 1, f"rec_{m}_{d}_{d2}"
+        # week boundary: the end of this week also limits next Monday/Tuesday (soft, as if the
+        # next week started like this one) -> Sunday is not packed at the cost of next Monday
+        for d in days:
+            for d2 in range(max(7, d + 1), d + k):
+                w = pulp.LpVariable(f"wrap_{m}_{d}_{d2 - 7}", lowBound=0)
+                prob += w >= y[m, d] + y[m, d2 - 7] - 1
+                terms.append(W_WRAP * w)
         n = len(history)
         for i, ids in enumerate(history):
             if any(m in by_id[j].primary for j in ids if j in by_id):
@@ -227,7 +238,6 @@ def _solve_week(exercises, settings: Settings, seed, history, previous_weeks, pr
     target, upper = settings.weekly_target_sets, settings.weekly_max_sets
     n_win = prior_weeks + 1
     cap = capacity(exercises, settings)
-    terms = []
     rel = {}
     eff = {}
     for m in balanced:
@@ -281,10 +291,16 @@ def _solve_week(exercises, settings: Settings, seed, history, previous_weeks, pr
             terms.append(W_SESSION_EXCESS * v)
 
     # very short sessions
+    # even distribution: the sets of every training day close to the average training day of the week
+    n_sets = {d: pulp.lpSum(e.sets * x[e.id, d] for e in main) for d in days}
+    big = sum(e.sets for e in main)
+    n_days = max(1, min(settings.max_training_days, reachable))
+    avg = pulp.lpSum(n_sets.values()) * (1.0 / n_days)
     for d in days:
-        v = pulp.LpVariable(f"shortday_{d}", lowBound=0)
-        prob += v >= SHORT_DAY_SHARE * budget * t[d] - pulp.lpSum(e.duration_s(tr) * x[e.id, d] for e in main)
-        terms.append(W_SHORT_DAY / 60.0 * v)
+        dev = pulp.LpVariable(f"evenday_{d}", lowBound=0)
+        prob += dev >= avg - n_sets[d] - big * (1 - t[d])
+        prob += dev >= n_sets[d] - avg
+        terms.append(W_EVEN_DAYS * dev)
 
     # variety: no repeating weekdays, random tie-breaking with weight settings.variety
     prev_sets = [[set(day) for day in week] for week in previous_weeks[:2]]

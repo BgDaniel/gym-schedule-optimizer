@@ -16,7 +16,7 @@ DEFAULT_SETTINGS = REPO_DATA / "settings.json"        # the template; the curren
 
 @dataclass
 class Settings:
-    max_session_minutes: int = 75            # exercise time per session, warm-up NOT included
+    max_session_minutes: int = 75            # exercise time per session, warm-up NOT included; 0 = no limit
     max_warmup_minutes: int = 10             # every session starts with one warm-up of at most this length
     transition_s: int = 60                   # changing between exercises
     max_training_days: int = 5               # per week

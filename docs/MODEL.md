@@ -6,7 +6,7 @@ It can be done without one, for example with a fixed split (push/pull/legs) or a
 exercise whose muscle group was trained longest ago until the time is used up"). That fails on the
 interplay of the requirements:
 
-* **time limit per day** (≤ 70 min of exercises; the warm-up comes on top) – a knapsack problem per day,
+* **sets spread evenly over the training days** (an optional time limit per day is still possible; the standard plan has none),
 * **recovery times** per muscle group (24/48/72 h) – they couple the days, also across the weekend,
 * **rest days** (max. training days, max. days in a row, available weekdays),
 * **every exercise at least once within two weeks**, variants of one exercise at most once a day,
@@ -48,7 +48,7 @@ primary muscle on day d), plus continuous auxiliary variables ≥ 0 for the soft
 
 Constraints
 
-1. Time: Σ_e τ_e x_{e,d} ≤ T  (every session also starts with a warm-up – currently always 5 min jump rope – that does not count; several warm-ups would take turns)
+1. Time (only if the plan sets a limit T > 0; the standard plan has none): Σ_e τ_e x_{e,d} ≤ T  (every session also starts with a warm-up – currently always 5 min jump rope – that does not count; several warm-ups would take turns)
    Exercises can ask for a minimum frequency (`min_per_week`, soft, penalised like a missing exercise group).
 2. Coupling: x_{e,d} ≤ t_d, t_d ≤ Σ_e x_{e,d}, t_d = 0 on unavailable weekdays
 3. Training days: D_min ≤ Σ_d t_d ≤ D_max; in every window of C+1 days (incl. the end of the previous week) Σ t ≤ C
@@ -70,7 +70,8 @@ Objective (minimised)
 + 25 · Σ_m | V_m / V*_m − mean |                    balance between the muscle groups
 + 10 · Σ_{m,d<6} | R_{m,d} − V_m | / V*_m            rolling 7-day volume R close to this week's volume
 + 3 · Σ_m max(0, 2 − training days of m)            every muscle group at least twice a week
-+ 1 · Σ_d minutes below 0.8 · T on training days    similar session lengths, no mini sessions
++ 3 · Σ_d | sets on day d − average sets per training day |   sets spread evenly over the training days
++ 5 · recovery broken across the week boundary (Sun → next Mon/Tue)   next Monday is not starved
 + 15 · Σ_g [group g not in the week]                only if "at least once" is infeasible
 + Σ_{e,d} (3 · [e on the same weekday last week] + v · ξ_{e,d}) x_{e,d}    variety
 + Σ_d (1 · [training on day d last week] + v · ξ_d) t_d                   vary the training days

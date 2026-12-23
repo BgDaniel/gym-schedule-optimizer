@@ -270,7 +270,9 @@ def today_page() -> None:
     day = week.days[d.weekday()]
     is_today = " · today" if d == date.today() else ""
     _header("Training plan" + is_today, _fmt_date(d),
-            f"{planner.plan.name} · max. {planner.settings.max_session_minutes} min of exercises per session, warm-up "
+            f"{planner.plan.name} · "
+            + (f"max. {planner.settings.max_session_minutes} min of exercises per session" if planner.settings.max_session_minutes
+               else "no time limit, sets spread evenly over the days") + f", warm-up "
             f"(up to {planner.settings.max_warmup_minutes} min) on top · choose the weight so that each set ends inside the rep "
             f"range with the given reps in reserve")
     _plan_selector(planner, c4)
@@ -898,9 +900,9 @@ def _plan_form_fields(plan: PlanConfig, is_default: bool, key: str, columns=(2, 
     a, b, c = st.columns(list(columns), gap="large")
     v = {"name": a.text_input("Name", plan.name, key=f"{key}_name"),
          "description": a.text_area("Description", plan.description, key=f"{key}_desc", height=90),
-         "max_session_minutes": b.number_input("Max. exercise time per session [min]", 20, 240,
+         "max_session_minutes": b.number_input("Max. exercise time per session [min]", 0, 240,
                                                plan.max_session_minutes, 5, key=f"{key}_max",
-                                               help="without the warm-up – it comes on top"),
+                                               help="without the warm-up – it comes on top; 0 = no time limit"),
          "max_warmup_minutes": b.number_input("Warm-up [min]", 0, 60, plan.max_warmup_minutes, 1,
                                               key=f"{key}_warm",
                                               help="longer warm-ups are shortened to this length"),

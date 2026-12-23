@@ -4,7 +4,7 @@ A training plan is a named configuration that is selected in the app. It overrid
 global settings (data/settings.json); everything else (recovery times, training days, ...) stays global.
 
 Fields of a plan (more can be added: add a field here and apply it in ``PlanConfig.apply``):
-* max_session_minutes  - maximum exercise time of one session (the warm-up comes on top)
+* max_session_minutes  - maximum exercise time of one session (the warm-up comes on top); 0 = no limit
 * max_warmup_minutes   - length of the warm-up; longer warm-ups are shortened to it
 * muscle_weights       - relative weight per muscle group: 1 = normal, 2 = double volume,
                          0 = not balanced (only trained as a side effect); missing groups count 1
@@ -44,8 +44,8 @@ class PlanConfig:
     def __post_init__(self) -> None:
         if not re.fullmatch(r"[a-z0-9_-]+", self.id):
             raise ValueError(f"plan id '{self.id}': only lower-case letters, digits, '_' and '-'")
-        if self.max_session_minutes < 10:
-            raise ValueError("max_session_minutes must be at least 10")
+        if self.max_session_minutes != 0 and self.max_session_minutes < 10:
+            raise ValueError("max_session_minutes must be 0 (no limit) or at least 10")
         if not 0 <= self.max_warmup_minutes <= 60:
             raise ValueError("max_warmup_minutes must be between 0 and 60")
         if not 1 <= self.min_training_days <= self.max_training_days <= 7:
