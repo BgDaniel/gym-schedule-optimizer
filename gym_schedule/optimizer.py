@@ -15,20 +15,21 @@ Hard constraints
     * x[e,d] <= t[d] <= sum_e x[e,d]; t[d] = 0 on unavailable weekdays
     * per calendar week: min_training_days <= sum t <= max_training_days
     * at most max_consecutive_days training days in a row (incl. history)
+    * every training day has exactly exercises_per_day exercises (5; days already past excepted)
     * at most one variant of an exercise group per day, at most max_per_week_per_group per week
     * optional focus: sum_m y[m,d] <= max_muscle_groups_per_day
     * fixed days (already past) keep their exercises
 
 Objective (minimised, all soft). target_m = w_m * weekly_target_sets (w_m = muscle weight of the training plan,
 capped by what the muscle's exercises can deliver at most per week):
-    * W_TARGET * |weighted sets of m in week w - target_m|        the weekly sets per muscle group as set
-    * W_EVEN * |sets on training day d - average sets per training day of its week|   even days
+    * W_TARGET * max(0, target_m - weighted sets of m in week w)  reach the weekly sets (more is fine)
     * W_EQUAL * |count of exercise group g in the block - mean count of the groups of m|, for every
       muscle group m and every exercise group g with m as a primary muscle   exercises take turns evenly
     * W_SPREAD * |count of exercise group g in week w - its count in the block / number of weeks|
       every exercise spread evenly over the month
     * W_SESSION * sets of one muscle group in one session above session_max_sets
     * W_MIN_PER_WEEK * missing times below an exercise's min_per_week, per week
+    * W_MISSING * missing times below once every two weeks per exercise group (no exercise is left out)
 """
 
 from __future__ import annotations
@@ -42,12 +43,12 @@ import pulp
 from gym_schedule.exercise import Exercise
 from gym_schedule.settings import Settings
 
-W_TARGET = 10.0        # per weighted set above or below the weekly target of a muscle group
-W_EVEN = 3.0           # per set a training day deviates from the average training day of its week
+W_TARGET = 10.0        # per weighted set below the weekly target of a muscle group (more is not penalised)
 W_EQUAL = 4.0          # per time an exercise group deviates from the mean count of its muscle group's exercises
 W_SPREAD = 2.0         # per time an exercise group deviates from its even share in one week of the block
-W_SESSION = 3.0        # per set of one muscle group in one session above session_max_sets
+W_SESSION = 10.0       # per set of one muscle group in one session above session_max_sets
 W_MIN_PER_WEEK = 15.0  # per missing time below min_per_week
+W_MISSING = 40.0       # per missing time below once every two weeks (every exercise appears regularly)
 
 
 def capacity(exercises: list[Exercise], settings: Settings) -> dict[str, float]:
@@ -127,6 +128,8 @@ def _solve(exercises, settings: Settings, n_weeks: int, history: list[list[str]]
         for e in main:
             prob += x[e.id, d] <= t[d]
         prob += t[d] <= pulp.lpSum(x[e.id, d] for e in main), f"nonempty_{d}"
+        if d not in fixed:                         # every training day has exactly exercises_per_day exercises
+            prob += pulp.lpSum(x[e.id, d] for e in main) == settings.exercises_per_day * t[d], f"n_ex_{d}"
     reachable = {}
     for w, wd in enumerate(weeks):
         reachable[w] = sum(1 for d in wd if (bool(fixed[d]) if d in fixed else d % 7 in settings.available_weekdays))
@@ -158,6 +161,9 @@ def _solve(exercises, settings: Settings, n_weeks: int, history: list[list[str]]
                 prob += under >= wanted - total
                 terms.append(W_MIN_PER_WEEK * under)
         count[g] = pulp.lpSum(x[e.id, d] for e in members for d in days)
+        missing = pulp.LpVariable(f"missing_{g}", lowBound=0)   # at least once every two weeks
+        prob += missing >= max(1, n_weeks // 2) - count[g]
+        terms.append(W_MISSING * missing)
         for w, wd in enumerate(weeks):           # spread evenly over the weeks of the block
             dev = pulp.LpVariable(f"spread_{g}_{w}", lowBound=0)
             share = count[g] * (1.0 / n_weeks)
@@ -199,8 +205,7 @@ def _solve(exercises, settings: Settings, n_weeks: int, history: list[list[str]]
         for w, wd in enumerate(weeks):
             vol = pulp.lpSum(loads[e.id].get(m, 0.0) * x[e.id, d] for e in main for d in wd)
             dev = pulp.LpVariable(f"target_{m}_{w}", lowBound=0)
-            prob += dev >= target - vol
-            prob += dev >= vol - target
+            prob += dev >= target - vol                # only a shortfall counts, more sets are fine
             terms.append(W_TARGET * dev)
     for m in all_muscles:
         for d in days:
@@ -208,17 +213,6 @@ def _solve(exercises, settings: Settings, n_weeks: int, history: list[list[str]]
             over = pulp.LpVariable(f"sess_{m}_{d}", lowBound=0)
             prob += over >= load - settings.session_max_sets
             terms.append(W_SESSION * over)
-
-    # sets spread evenly over the training days of each week
-    sets = {d: pulp.lpSum(e.sets * x[e.id, d] for e in main) for d in days}
-    big = sum(e.sets for e in main)
-    for w, wd in enumerate(weeks):
-        avg = pulp.lpSum(sets[d] for d in wd) * (1.0 / max(1, min(settings.max_training_days, reachable[w])))
-        for d in wd:
-            dev = pulp.LpVariable(f"even_{d}", lowBound=0)
-            prob += dev >= avg - sets[d] - big * (1 - t[d])
-            prob += dev >= sets[d] - avg
-            terms.append(W_EVEN * dev)
 
     # the exercises of a muscle group take turns evenly over the block
     for m in muscles:

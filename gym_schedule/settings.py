@@ -24,7 +24,8 @@ class Settings:
     max_consecutive_days: int = 3            # then a rest day is forced
     available_weekdays: list[int] = field(default_factory=lambda: [0, 1, 2, 3, 4, 5, 6])  # 0 = Monday
     weekly_target_sets: float = 16.0         # weighted sets per balanced muscle group and week (advanced: 12-20+)
-    weekly_max_sets: float = 20.0            # not used by the optimiser any more (the target is aimed at from both sides)
+    weekly_max_sets: float = 20.0            # not used by the optimiser any more (more sets than the target are not penalised)
+    exercises_per_day: int = 5               # every training day has exactly this many exercises
     session_max_sets: float = 11.0           # weighted sets per muscle group in one session (plateau ~11)
     secondary_weight: float = 0.5            # a set counts this much for a secondary muscle
     coverage_weeks: int = 2                  # not used by the optimiser any more
@@ -37,7 +38,7 @@ class Settings:
     variety: float = 1.5                     # not used by the optimiser any more (no randomness)
     anchor_date: str = "2026-11-30"          # Monday of the first planned week
     seed: int = 7                            # order of equally ranked exercises within a day
-    solver_time_limit_s: int = 20
+    solver_time_limit_s: int = 60
 
     @property
     def anchor(self) -> date:

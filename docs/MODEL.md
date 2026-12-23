@@ -49,18 +49,18 @@ Constraints (hard)
 3. Variants: Σ_{e∈g} x_{e,d} ≤ 1 per day; Σ_{e∈g, d∈w} x_{e,d} ≤ F per week (F = 2)
 4. Recovery: x_{e,d} ≤ y_{m,d} for m ∈ P(e); y_{m,d} + y_{m,d'} ≤ 1 for 0 < d' − d < k_m, also against
    the week before the block
-5. Focus (optional): Σ_m y_{m,d} ≤ K
+5. Focus (optional): Σ_m y_{m,d} ≤ K; exactly 5 exercises per training day (Σ_e x_{e,d} = 5 t_d, past days excepted)
 6. Fixed days: days already past (and today) keep their exercises
 
 Objective (minimised)
 
 ```
-10 · Σ_{m,w} | V_{m,w} − V*_m |                        weekly sets per muscle group as set (priority)
+10 · Σ_{m,w} max(0, V*_m − V_{m,w})                    reach the weekly sets per muscle group (priority; more is fine)
 + 4 · Σ_m Σ_{g∈G_m} | n_g − mean_{G_m} n |            the exercises of a muscle group equally often
 + 2 · Σ_{g,w} | n_{g,w} − n_g / 4 |                    every exercise spread evenly over the weeks
-+ 3 · Σ_d | sets_d − average sets per training day of its week |   even days
 + 3 · Σ_{m,d} max(0, Σ_e a_{e,m} x_{e,d} − s̄)          not too many sets for one muscle in one session
 + 15 · missing times below min_per_week (per week)
++ 40 · Σ_g max(0, 2 − n_g)                             every exercise at least once every two weeks
 ```
 
 V_{m,w} = Σ_{e, d∈w} a_{e,m} x_{e,d}; n_g = how often group g is done in the block, n_{g,w} in week w.

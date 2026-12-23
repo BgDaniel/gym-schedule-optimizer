@@ -1037,6 +1037,7 @@ def settings_page() -> None:
             st.markdown("**Volume**")
             target = st.number_input("Target: sets per muscle group and week", 1.0, 40.0, float(s.weekly_target_sets), 1.0)
             sess = st.number_input("Max. sets per muscle group and session", 1.0, 30.0, float(s.session_max_sets), 1.0)
+            n_ex = st.number_input("Exercises per training day", 1, 12, s.exercises_per_day)
             sec = st.slider("Weight of a set for a secondary muscle", 0.0, 1.0, float(s.secondary_weight), 0.05)
             per_week = st.number_input("Same exercise max. per week", 1, 7, s.max_per_week_per_group)
         st.markdown("**Recovery time per muscle group [h]**")
@@ -1053,7 +1054,7 @@ def settings_page() -> None:
             new = Settings.from_dict({
                 **s.to_dict(), "transition_s": int(trans), "max_consecutive_days": int(cons),
                 "available_weekdays": sorted(avail), "weekly_target_sets": float(target),
-                "session_max_sets": float(sess),
+                "session_max_sets": float(sess), "exercises_per_day": int(n_ex),
                 "secondary_weight": float(sec), "max_per_week_per_group": int(per_week),
                 "recovery_hours": {r["key"]: int(r["Hours"]) for r in rec_ed.to_dict("records")},
                 "anchor_date": monday(anchor).isoformat(), "seed": int(seed)})
