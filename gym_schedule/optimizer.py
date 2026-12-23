@@ -15,7 +15,7 @@ Hard constraints
     * x[e,d] <= t[d] <= sum_e x[e,d]; t[d] = 0 on unavailable weekdays
     * per calendar week: min_training_days <= sum t <= max_training_days
     * at most max_consecutive_days training days in a row (incl. history)
-    * every training day has exactly exercises_per_day exercises (5; days already past excepted)
+    * every training day has exercises_per_day exercises rounded down or up (5.5 -> 5 or 6; past days excepted)
     * at most one variant of an exercise group per day, at most max_per_week_per_group per week
     * optional focus: sum_m y[m,d] <= max_muscle_groups_per_day
     * fixed days (already past) keep their exercises
@@ -28,6 +28,7 @@ capped by what the muscle's exercises can deliver at most per week):
     * W_SPREAD * |count of exercise group g in week w - its count in the block / number of weeks|
       every exercise spread evenly over the month
     * W_SESSION * sets of one muscle group in one session above session_max_sets
+    * W_AVG_EXERCISES * |exercises of week w - exercises_per_day * training days of w|   5.5 on average
     * W_MIN_PER_WEEK * missing times below an exercise's min_per_week, per week
     * W_MISSING * missing times below once every two weeks per exercise group (no exercise is left out)
 """
@@ -47,6 +48,7 @@ W_TARGET = 10.0        # per weighted set below the weekly target of a muscle gr
 W_EQUAL = 4.0          # per time an exercise group deviates from the mean count of its muscle group's exercises
 W_SPREAD = 2.0         # per time an exercise group deviates from its even share in one week of the block
 W_SESSION = 10.0       # per set of one muscle group in one session above session_max_sets
+W_AVG_EXERCISES = 20.0 # per exercise a week deviates from exercises_per_day x training days
 W_MIN_PER_WEEK = 15.0  # per missing time below min_per_week
 W_MISSING = 40.0       # per missing time below once every two weeks (every exercise appears regularly)
 
@@ -128,13 +130,21 @@ def _solve(exercises, settings: Settings, n_weeks: int, history: list[list[str]]
         for e in main:
             prob += x[e.id, d] <= t[d]
         prob += t[d] <= pulp.lpSum(x[e.id, d] for e in main), f"nonempty_{d}"
-        if d not in fixed:                         # every training day has exactly exercises_per_day exercises
-            prob += pulp.lpSum(x[e.id, d] for e in main) == settings.exercises_per_day * t[d], f"n_ex_{d}"
+        if d not in fixed:                         # every training day: exercises_per_day rounded down or up
+            n_ex = pulp.lpSum(x[e.id, d] for e in main)
+            prob += n_ex >= math.floor(settings.exercises_per_day) * t[d], f"n_ex_min_{d}"
+            prob += n_ex <= math.ceil(settings.exercises_per_day) * t[d], f"n_ex_max_{d}"
     reachable = {}
     for w, wd in enumerate(weeks):
         reachable[w] = sum(1 for d in wd if (bool(fixed[d]) if d in fixed else d % 7 in settings.available_weekdays))
         prob += pulp.lpSum(t[d] for d in wd) <= settings.max_training_days, f"max_days_{w}"
         prob += pulp.lpSum(t[d] for d in wd) >= min(settings.min_training_days, reachable[w]), f"min_days_{w}"
+        # on average exercises_per_day exercises per training day of the week
+        dev = pulp.LpVariable(f"avg_ex_{w}", lowBound=0)
+        n_week = pulp.lpSum(x[e.id, d] for e in main for d in wd)
+        prob += dev >= n_week - settings.exercises_per_day * pulp.lpSum(t[d] for d in wd)
+        prob += dev >= settings.exercises_per_day * pulp.lpSum(t[d] for d in wd) - n_week
+        terms.append(W_AVG_EXERCISES * dev)
     seq = [(None, 1 if day else 0) for day in history] + [(d, None) for d in days]
     c = settings.max_consecutive_days
     for start in range(len(seq) - c):

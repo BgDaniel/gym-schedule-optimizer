@@ -49,7 +49,7 @@ Constraints (hard)
 3. Variants: Σ_{e∈g} x_{e,d} ≤ 1 per day; Σ_{e∈g, d∈w} x_{e,d} ≤ F per week (F = 2)
 4. Recovery: x_{e,d} ≤ y_{m,d} for m ∈ P(e); y_{m,d} + y_{m,d'} ≤ 1 for 0 < d' − d < k_m, also against
    the week before the block
-5. Focus (optional): Σ_m y_{m,d} ≤ K; exactly 5 exercises per training day (Σ_e x_{e,d} = 5 t_d, past days excepted)
+5. Focus (optional): Σ_m y_{m,d} ≤ K; 5 or 6 exercises per training day (past days excepted), 5.5 on average per week (soft, weight 20)
 6. Fixed days: days already past (and today) keep their exercises
 
 Objective (minimised)

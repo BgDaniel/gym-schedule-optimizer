@@ -101,7 +101,9 @@ def test_targets_and_five_exercises(planner, days):
         for m in s.balanced_groups:
             target = min(s.weekly_target_sets * s.muscle_weights.get(m, 1.0), cap.get(m, 0.0))
             assert load.get(m, 0.0) >= 0.6 * target, (m, load.get(m), target)   # at least close to the target
-        assert all(len(d.exercises) == s.exercises_per_day for d in week if d.is_training)
+        n = [len(d.exercises) for d in week if d.is_training]
+        assert all(math.floor(s.exercises_per_day) <= k <= math.ceil(s.exercises_per_day) for k in n)
+        assert abs(sum(n) / len(n) - s.exercises_per_day) <= 0.5
 
 
 def test_weeks_vary(days):

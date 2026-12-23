@@ -66,7 +66,7 @@ def monday(d: date) -> date:
     return d - timedelta(days=d.weekday())
 
 
-MODEL_VERSION = "7"   # bump when the optimisation model changes, so cached current/future weeks are re-solved
+MODEL_VERSION = "8"   # bump when the optimisation model changes, so cached current/future weeks are re-solved
 PLAN_NEUTRAL_FIELDS = ("weight_kg", "weight_count", "equipment", "notes")  # editing these keeps the plan
 
 

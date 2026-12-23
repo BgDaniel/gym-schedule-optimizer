@@ -25,7 +25,7 @@ class Settings:
     available_weekdays: list[int] = field(default_factory=lambda: [0, 1, 2, 3, 4, 5, 6])  # 0 = Monday
     weekly_target_sets: float = 16.0         # weighted sets per balanced muscle group and week (advanced: 12-20+)
     weekly_max_sets: float = 20.0            # not used by the optimiser any more (more sets than the target are not penalised)
-    exercises_per_day: int = 5               # every training day has exactly this many exercises
+    exercises_per_day: float = 5.5           # average per training day; each day has this rounded down or up
     session_max_sets: float = 11.0           # weighted sets per muscle group in one session (plateau ~11)
     secondary_weight: float = 0.5            # a set counts this much for a secondary muscle
     coverage_weeks: int = 2                  # not used by the optimiser any more

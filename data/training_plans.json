@@ -13,7 +13,7 @@
         "biceps": 1.2,
         "upper_back": 1.0,
         "lats": 1.0,
-        "lower_back": 1.0,
+        "lower_back": 0.5,
         "core": 1.15,
         "obliques": 1.15,
         "glutes": 1.0,
@@ -21,7 +21,7 @@
         "quads": 1.0
       },
       "max_muscle_groups_per_day": null,
-      "description": "Biceps weighted 1.2; chest, triceps and abs 1.15; everything else 1; no time limit, sets spread evenly over the training days; 5 min warm-up on top",
+      "description": "Biceps weighted 1.2; chest, triceps and abs 1.15; lower back 0.5; everything else 1; no time limit, sets spread evenly over the training days; 5 min warm-up on top",
       "min_training_days": 6,
       "max_training_days": 6
     }
