@@ -509,7 +509,7 @@
       "rir": "1-2",
       "each_side": false,
       "hold_s": null,
-      "weight_kg": 10.0,
+      "weight_kg": 12.0,
       "weight_count": 1,
       "equipment": "Parallettes, weighted vest",
       "set_duration_s": 45,
@@ -517,7 +517,7 @@
       "group": "parallettes_pushups",
       "kind": "main",
       "enabled": true,
-      "notes": "With the weighted vest (10 kg). Above 15 reps: +2 kg next time. Without a vest: 9 × 10."
+      "notes": "With the weighted vest (12 kg). Above 15 reps: +2 kg next time. Without a vest: 9 × 10."
     },
     {
       "id": "bulgarian_split_squat",
