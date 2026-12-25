@@ -33,6 +33,8 @@ with Docker, HTTPS via Caddy and login via Amazon Cognito; every account has its
 * **Week:** seven days, sets per muscle group against the target, load per muscle group × day; "Re-optimise"
   plans the next 4 weeks again (days already past stay).
 * **Month:** rolling 7-day sum of the sets per muscle group.
+* **Progress:** over the current 4-week plan: cumulative sets per muscle group (done strong, planned faint)
+  against the even pace and the target, and how often each exercise of a muscle group comes up.
 * **Training plans:** edit plans, create new ones (pre-filled dialog), delete them, set the default plan.
 * **Muscle groups:** target / planned / possible per muscle group; add, edit and delete muscle groups
   (`data/muscle_groups.json`).

@@ -643,6 +643,166 @@ def month_page() -> None:
                    "others down – add exercises for them to close the gap.")
 
 
+# ------------------------------------------------------------------ page: progress
+
+CATEGORICAL = ["#338ced", "#e76624", "#00a888", "#d28e05", "#e24d8b", "#0aac23", "#9887ef", "#eb6263"]
+DONE_FAINT = "#56437f"          # planned part of a curve: the accent, faded
+
+
+def _block(planner: Planner) -> tuple[date, list[tuple[date, DayPlan]], date]:
+    """Days of the rolling plan (Monday of the current week + HORIZON_WEEKS weeks) and the first open day."""
+    from gym_schedule.planner import HORIZON_WEEKS
+    today = date.today()
+    start = monday(today)
+    days = []
+    for k in range(HORIZON_WEEKS):
+        for day in planner.week(start + timedelta(days=7 * k)).days:
+            days.append((date.fromisoformat(day.date), day))
+    first_open = today + timedelta(days=1) if TrainingLog().workouts_on(today) else today
+    return start, days, first_open
+
+
+def _cumulative(points: list[tuple[date, float]], first_open: date) -> list[dict]:
+    """Rows for a cumulative curve: value at the start of each day, split into done and planned."""
+    rows, total = [], 0.0
+    for i, (d, v) in enumerate(points):
+        if i == 0:
+            rows.append({"Date": d.isoformat(), "Value": 0.0, "Phase": "Done" if d <= first_open else "Planned"})
+        total += v
+        end = d + timedelta(days=1)
+        phase = "Done" if end <= first_open else "Planned"
+        rows.append({"Date": end.isoformat(), "Value": round(total, 1), "Phase": phase})
+    # the planned part starts where the done part ends, so the two curves join
+    joint = [r for r in rows if r["Phase"] == "Done"]
+    if joint and any(r["Phase"] == "Planned" for r in rows):
+        rows.append({**joint[-1], "Phase": "Planned"})
+    return rows
+
+
+def progress_page() -> None:
+    planner = _planner()
+    s = planner.settings
+    c1, c2 = st.columns([3, 1])
+    _plan_selector(planner, c2)
+    try:
+        with st.spinner("Loading the 4-week plan …"):
+            start, days, first_open = _block(planner)
+    except PlanningError as exc:
+        st.error(str(exc))
+        return
+    end = days[-1][0] + timedelta(days=1)
+    n_weeks = len(days) / 7
+    _header("Progress", f"{_fmt_date(start)} – {_fmt_date(end - timedelta(days=1))}",
+            f"{planner.plan.name} · the current 4-week plan: what is done (strong) and what is still planned "
+            "(faint), per muscle group and per exercise")
+
+    groups = [m for m in s.balanced_groups if planner.plan.weight(m) > 0]
+    loads = [(d, planner.day_load(day)) for d, day in days]
+
+    # ---- cumulative sets per muscle group
+    st.subheader("Sets per muscle group, cumulative")
+    st.caption(
+        "Weighted sets added up from the first day of the plan (primary muscle 1 set, secondary "
+        f"{s.secondary_weight:g}). **Strong** = done, **faint** = still planned. **Even pace** connects 0 with "
+        "the planned total – above it you are ahead, below it behind. **Target** = weekly target × "
+        f"{n_weeks:g} weeks, spread evenly.")
+    rows = []
+    summary = []
+    for m in groups:
+        name = display_name(m)
+        curve = _cumulative([(d, ld.get(m, 0.0)) for d, ld in loads], first_open)
+        total = max((r["Value"] for r in curve), default=0.0)
+        target = s.weekly_target_sets * planner.plan.weight(m) * n_weeks
+        done = max((r["Value"] for r in curve if r["Phase"] == "Done"), default=0.0)
+        for r in curve:
+            rows.append({**r, "Muscle group": name, "Series": r["Phase"]})
+        for series, value in (("Even pace", total), ("Target", target)):
+            rows += [{"Date": start.isoformat(), "Value": 0.0, "Muscle group": name, "Series": series},
+                     {"Date": end.isoformat(), "Value": round(value, 1), "Muscle group": name, "Series": series}]
+        summary.append({"Muscle group": name, "Done": round(done, 1), "Planned in total": round(total, 1),
+                        "Target (4 weeks)": round(target, 1),
+                        "Missing to the target": round(max(0.0, target - total), 1)})
+    df = pd.DataFrame(rows)
+    domain = ["Done", "Planned", "Even pace", "Target"]
+    color = alt.Color("Series:N", scale=alt.Scale(domain=domain, range=[ACCENT, DONE_FAINT, MUTED, "#e6e9ef"]),
+                      legend=alt.Legend(title=None, orient="top", labelColor="#e6e9ef", symbolType="stroke",
+                                        symbolStrokeWidth=2))
+    dash = alt.StrokeDash("Series:N", scale=alt.Scale(domain=domain, range=[[1, 0], [1, 0], [5, 4], [1, 3]]),
+                          legend=None)
+    x = alt.X("Date:T", title=None, axis=alt.Axis(format="%d %b", labelAngle=0, tickCount=4, grid=False))
+    hover = alt.selection_point(on="pointerover", nearest=True, fields=["Date"], empty=False)
+    tip = [alt.Tooltip("Date:T", format="%a %d %b"), "Muscle group", "Series", alt.Tooltip("Value:Q", title="Sets")]
+    lines = alt.Chart().mark_line(strokeWidth=2).encode(
+        x=x, y=alt.Y("Value:Q", title="weighted sets", scale=alt.Scale(zero=True)), color=color, strokeDash=dash,
+        detail="Series:N")
+    pts = alt.Chart().transform_filter(alt.FieldOneOfPredicate("Series", ["Done", "Planned"])).mark_point(
+        filled=True, size=50).encode(x=x, y="Value:Q", color=color,
+                                     opacity=alt.condition(hover, alt.value(1), alt.value(0)),
+                                     tooltip=tip).add_params(hover)
+    today_rule = alt.Chart().mark_rule(color="#3a4458", strokeWidth=1).encode(
+        x=alt.datum(alt.DateTime(year=first_open.year, month=first_open.month, date=first_open.day)))
+    chart = alt.layer(today_rule, lines, pts, data=df).properties(width=205, height=130).facet(
+        facet=alt.Facet("Muscle group:N", sort=[display_name(m) for m in groups], title=None,
+                        header=alt.Header(labelColor="#e6e9ef", labelFontSize=13, labelAnchor="start")),
+        columns=3).resolve_scale(y="independent")
+    st.altair_chart(chart)
+    with st.expander("Table"):
+        st.dataframe(pd.DataFrame(summary), hide_index=True, width="stretch")
+
+    # ---- exercises of one muscle group, cumulative count
+    st.subheader("Exercises of a muscle group")
+    pick = st.selectbox("Muscle group", groups, format_func=display_name, key="progress_muscle")
+    members: dict[str, str] = {}
+    for e in planner.exercises:
+        if e.kind == "main" and e.enabled and pick in e.primary:
+            members.setdefault(e.group, e.name)
+    if not members:
+        st.info("No active exercise has this muscle group as a primary muscle.")
+        return
+    st.caption(
+        "How often each exercise with this primary muscle comes up, added up over the 4 weeks. **Strong** = "
+        "done, **faint** = planned. Taking turns evenly means the lines end at about the same height.")
+    names = list(members.values())
+    palette = CATEGORICAL[:len(names)] if len(names) <= len(CATEGORICAL) else None
+    rows, bars = [], []
+    for g, name in members.items():
+        points = [(d, float(any(planner.exercise(i) and planner.exercise(i).group == g for i in day.exercises)))
+                  for d, day in days]
+        curve = _cumulative(points, first_open)
+        rows += [{**r, "Exercise": name} for r in curve]
+        done = sum(v for d, v in points if d < first_open)
+        total = sum(v for _, v in points)
+        bars += [{"Exercise": name, "Phase": "Done", "Times": done},
+                 {"Exercise": name, "Phase": "Planned", "Times": total - done}]
+    edf = pd.DataFrame(rows)
+    escale = alt.Scale(domain=names, range=palette) if palette else alt.Scale(domain=names)
+    ecolor = alt.Color("Exercise:N", scale=escale,
+                       legend=alt.Legend(title=None, orient="top", labelColor="#e6e9ef", columns=2, labelLimit=320,
+                                         symbolOpacity=1))
+    ehover = alt.selection_point(on="pointerover", nearest=True, fields=["Date"], empty=False)
+    etip = [alt.Tooltip("Date:T", format="%a %d %b"), "Exercise", alt.Tooltip("Value:Q", title="Times so far")]
+    base = alt.Chart().encode(x=x, y=alt.Y("Value:Q", title="times", scale=alt.Scale(zero=True)), color=ecolor,
+                              detail="Exercise:N")
+    done_l = base.transform_filter(alt.datum.Phase == "Done").mark_line(strokeWidth=2.5, interpolate="step-before")
+    plan_l = base.transform_filter(alt.datum.Phase == "Planned").mark_line(strokeWidth=2, opacity=0.35,
+                                                                             interpolate="step-before")
+    epts = base.mark_point(filled=True, size=50).encode(
+        opacity=alt.condition(ehover, alt.value(1), alt.value(0)), tooltip=etip).add_params(ehover)
+    a, b = st.columns([3, 2], gap="large")
+    a.altair_chart(alt.layer(today_rule, plan_l, done_l, epts, data=edf).properties(height=300), width="stretch")
+    bdf = pd.DataFrame(bars)
+    bar = alt.Chart(bdf).mark_bar(cornerRadiusEnd=4, size=16, stroke="#0b0f17", strokeWidth=2).encode(
+        x=alt.X("sum(Times):Q", title="times in 4 weeks"),
+        y=alt.Y("Exercise:N", sort=names, title=None, axis=alt.Axis(labelLimit=220)),
+        color=alt.Color("Exercise:N", scale=escale, legend=None),
+        opacity=alt.Opacity("Phase:N", scale=alt.Scale(domain=["Done", "Planned"], range=[1.0, 0.35]),
+                            legend=alt.Legend(title=None, orient="top", labelColor="#e6e9ef",
+                                              symbolFillColor=MUTED, symbolStrokeColor=MUTED)),
+        order=alt.Order("Phase:N", sort="ascending"),
+        tooltip=["Exercise", "Phase", "Times"])
+    b.altair_chart(bar.properties(height=300), width="stretch")
+
+
 # ------------------------------------------------------------------ page: exercises
 
 
@@ -1146,6 +1306,7 @@ def main() -> None:
             st.Page(today_page, title="Today", icon=":material/today:", default=True),
             st.Page(week_page, title="Week", icon=":material/calendar_view_week:", url_path="week"),
             st.Page(month_page, title="Month", icon=":material/show_chart:", url_path="month"),
+            st.Page(progress_page, title="Progress", icon=":material/trending_up:", url_path="progress"),
         ],
         "Master data": [
             st.Page(plans_page, title="Training plans", icon=":material/list_alt:", url_path="plans"),
