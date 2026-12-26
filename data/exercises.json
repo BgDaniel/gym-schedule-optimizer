@@ -562,7 +562,7 @@
       "rir": "0-1",
       "each_side": false,
       "hold_s": null,
-      "weight_kg": null,
+      "weight_kg": 20.0,
       "weight_count": 1,
       "equipment": "Dumbbell",
       "set_duration_s": 65,
