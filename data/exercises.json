@@ -333,7 +333,8 @@
       "group": "lateral_raise_band",
       "kind": "main",
       "enabled": true,
-      "notes": ""
+      "notes": "",
+      "min_per_week": 2
     },
     {
       "id": "glute_bridge",
