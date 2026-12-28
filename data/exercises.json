@@ -146,7 +146,7 @@
       "rir": "0-1",
       "each_side": true,
       "hold_s": null,
-      "weight_kg": 23.5,
+      "weight_kg": 22.5,
       "weight_count": 1,
       "equipment": "Dumbbell",
       "set_duration_s": 90,
@@ -154,7 +154,7 @@
       "group": "biceps_curls_db",
       "kind": "main",
       "enabled": true,
-      "notes": "One arm at a time: all reps with one arm, then switch without rest. Elbow at the side, no swinging; lower slowly."
+      "notes": "One arm at a time: all reps with one arm, then switch without rest. Elbow at the side, no swinging; lower slowly. Weight = plates only (22.5 kg; the dumbbell weighs 23.5 kg with the handle)."
     },
     {
       "id": "biceps_curls_barbell",
