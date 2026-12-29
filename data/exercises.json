@@ -314,7 +314,7 @@
       "id": "lateral_raise_band",
       "name": "Lateral raise (resistance band)",
       "primary": [
-        "shoulders"
+        "side_delts"
       ],
       "secondary": [
         "upper_back"
@@ -715,8 +715,7 @@
         "lats"
       ],
       "secondary": [
-        "biceps",
-        "shoulders"
+        "biceps"
       ],
       "sets": 3,
       "reps_min": 6,

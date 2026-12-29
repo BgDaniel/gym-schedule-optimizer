@@ -34,7 +34,8 @@ DEFAULT_MUSCLE_GROUPS = Path(__file__).resolve().parent.parent / "data" / "muscl
 # key -> display name (built-in list; data/muscle_groups.json replaces it when present)
 BUILTIN_MUSCLE_GROUPS: dict[str, str] = {
     "chest": "Chest",
-    "shoulders": "Shoulders",
+    "shoulders": "Front shoulders",
+    "side_delts": "Side shoulders",
     "triceps": "Triceps",
     "biceps": "Biceps",
     "forearms": "Forearms",
@@ -54,13 +55,14 @@ BUILTIN_MUSCLE_GROUPS: dict[str, str] = {
 # Muscle groups whose weekly volume is balanced.
 # Forearms, calves, hip flexors and cardio are only trained as a side effect and not balanced.
 BALANCED_GROUPS: list[str] = [
-    "chest", "shoulders", "triceps", "biceps", "upper_back", "lats", "lower_back",
+    "chest", "shoulders", "side_delts", "triceps", "biceps", "upper_back", "lats", "lower_back",
     "core", "obliques", "glutes", "hamstrings", "quads",
 ]
 
 DEFAULT_RECOVERY_HOURS: dict[str, int] = {
     "chest": 48,
     "shoulders": 48,
+    "side_delts": 48,
     "triceps": 48,
     "biceps": 48,
     "forearms": 24,

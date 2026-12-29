@@ -22,6 +22,7 @@
   "recovery_hours": {
     "chest": 48,
     "shoulders": 48,
+    "side_delts": 48,
     "triceps": 48,
     "biceps": 48,
     "forearms": 24,
@@ -40,6 +41,7 @@
   "balanced_groups": [
     "chest",
     "shoulders",
+    "side_delts",
     "triceps",
     "biceps",
     "upper_back",

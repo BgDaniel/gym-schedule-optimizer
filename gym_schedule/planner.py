@@ -27,7 +27,7 @@ DEFAULT_PLANS = REPO_DATA / "plans"                      # local default; the cu
 
 # order inside a session: big compound lower body / back first, core last
 ORDER_RANK = {"quads": 0, "glutes": 1, "hamstrings": 1, "lats": 2, "upper_back": 2, "chest": 3,
-              "lower_back": 4, "shoulders": 5, "triceps": 6, "biceps": 6, "obliques": 8, "core": 9}
+              "lower_back": 4, "shoulders": 5, "side_delts": 5, "triceps": 6, "biceps": 6, "obliques": 8, "core": 9}
 
 
 @dataclass

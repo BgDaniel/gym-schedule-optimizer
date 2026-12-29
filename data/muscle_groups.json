@@ -6,7 +6,11 @@
     },
     {
       "id": "shoulders",
-      "name": "Shoulders"
+      "name": "Front shoulders"
+    },
+    {
+      "id": "side_delts",
+      "name": "Side shoulders"
     },
     {
       "id": "triceps",
