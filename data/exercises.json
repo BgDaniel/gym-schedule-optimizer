@@ -330,7 +330,7 @@
       "secondary": [
         "upper_back"
       ],
-      "sets": 3,
+      "sets": 5,
       "reps_min": 12,
       "reps_max": 25,
       "rir": "0",
@@ -345,32 +345,6 @@
       "kind": "main",
       "enabled": true,
       "notes": "",
-      "min_per_week": 0
-    },
-    {
-      "id": "db_lateral_raise_one_arm",
-      "name": "Lateral raise (dumbbell, one arm, leaning)",
-      "primary": [
-        "side_delts"
-      ],
-      "secondary": [
-        "upper_back"
-      ],
-      "sets": 3,
-      "reps_min": 10,
-      "reps_max": 20,
-      "rir": "0-1",
-      "each_side": true,
-      "hold_s": null,
-      "weight_kg": 5.0,
-      "weight_count": 2,
-      "equipment": "Dumbbell, door frame or shelf to hold on to",
-      "set_duration_s": 110,
-      "rest_s": 60,
-      "group": "db_lateral_raise_one_arm",
-      "kind": "main",
-      "enabled": true,
-      "notes": "Hold a door frame or shelf with the free hand and lean slightly away from it. Raise the arm sideways to shoulder height, elbow slightly bent, thumb level or slightly down; lower slowly (2-3 s). All reps with one arm, then switch. Complements the band: the dumbbell is hardest with the arm horizontal, the band at the top.",
       "min_per_week": 0
     },
     {
