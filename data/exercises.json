@@ -307,8 +307,7 @@
       "group": "nordic_curl",
       "kind": "main",
       "enabled": true,
-      "notes": "Kneel, feet anchored. Lower the upper body as slowly as possible (3-5 s) with straight hips, catch yourself with the hands, push back up. Too hard: shorter range or a band around the chest. Builds the hamstrings, especially the biceps femoris (Bourne et al. 2017).",
-      "min_per_week": 0
+      "notes": "Kneel, feet anchored. Lower the upper body as slowly as possible (3-5 s) with straight hips, catch yourself with the hands, push back up. Too hard: shorter range or a band around the chest. Builds the hamstrings, especially the biceps femoris (Bourne et al. 2017)."
     },
     {
       "id": "lateral_raise_band",
@@ -333,8 +332,7 @@
       "group": "lateral_raise_band",
       "kind": "main",
       "enabled": true,
-      "notes": "",
-      "min_per_week": 2
+      "notes": ""
     },
     {
       "id": "glute_bridge",
@@ -678,8 +676,7 @@
       "group": "db_chest_fly",
       "kind": "main",
       "enabled": true,
-      "notes": "Lying on the floor, elbows slightly bent at a constant angle. Lower slowly (2–3 s) until the upper arms touch the floor lightly – do not rest them; stop just before the dumbbells meet at the top. 15 clean reps in all sets: +1–2.5 kg per dumbbell.",
-      "min_per_week": 1
+      "notes": "Lying on the floor, elbows slightly bent at a constant angle. Lower slowly (2–3 s) until the upper arms touch the floor lightly – do not rest them; stop just before the dumbbells meet at the top. 15 clean reps in all sets: +1–2.5 kg per dumbbell."
     },
     {
       "id": "db_chest_press",

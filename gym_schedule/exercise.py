@@ -47,7 +47,6 @@ class Exercise:
     kind: str = "main"               # "warmup" or "main"
     enabled: bool = True
     notes: str = ""
-    min_per_week: int = 0            # plan at least this often per week (soft, counted per group); 0 = no minimum
 
     def __post_init__(self) -> None:
         if not self.group:
@@ -61,8 +60,6 @@ class Exercise:
             raise ValueError(f"{self.id}: kind must be one of {KINDS}")
         if self.sets < 1:
             raise ValueError(f"{self.id}: sets must be >= 1")
-        if not 0 <= self.min_per_week <= 7:
-            raise ValueError(f"{self.id}: min_per_week must be between 0 and 7")
         if self.reps_min and self.reps_max and self.reps_min > self.reps_max:
             raise ValueError(f"{self.id}: reps_min > reps_max")
 
