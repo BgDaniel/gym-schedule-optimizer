@@ -11,7 +11,7 @@
         "shoulders": 0.5,
         "side_delts": 0.5,
         "triceps": 1.15,
-        "biceps": 1.35,
+        "biceps": 1.15,
         "upper_back": 0.5,
         "lats": 1.0,
         "lower_back": 0.5,
@@ -22,7 +22,7 @@
         "quads": 1.0
       },
       "max_muscle_groups_per_day": null,
-      "description": "Biceps weighted 1.35; chest, triceps and rectus abs 1.15; upper and lower back 0.5; shoulders 1 split into front 0.5 and side 0.5; everything else 1; no time limit, sets spread evenly over the training days; 5 min warm-up on top",
+      "description": "Chest, triceps, biceps and rectus abs weighted 1.15; upper and lower back 0.5; shoulders 1 split into front 0.5 and side 0.5; everything else 1; no time limit, sets spread evenly over the training days; 5 min warm-up on top",
       "min_training_days": 6,
       "max_training_days": 6
     }
