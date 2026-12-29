@@ -49,7 +49,7 @@ W_EQUAL = 4.0          # per time an exercise group deviates from the mean count
 W_SPREAD = 2.0         # per time an exercise group deviates from its even share in one week of the block
 W_SESSION = 10.0       # per set of one muscle group in one session above session_max_sets
 W_AVG_EXERCISES = 20.0 # per exercise a week deviates from exercises_per_day x training days
-W_MIN_PER_WEEK = 15.0  # per missing time below min_per_week
+W_MIN_PER_WEEK = 40.0  # per missing time below min_per_week
 W_MISSING = 40.0       # per missing time below once every two weeks (every exercise appears regularly)
 
 

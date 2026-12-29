@@ -59,7 +59,7 @@ Objective (minimised)
 + 4 · Σ_m Σ_{g∈G_m} | n_g − mean_{G_m} n |            the exercises of a muscle group equally often
 + 2 · Σ_{g,w} | n_{g,w} − n_g / 4 |                    every exercise spread evenly over the weeks
 + 3 · Σ_{m,d} max(0, Σ_e a_{e,m} x_{e,d} − s̄)          not too many sets for one muscle in one session
-+ 15 · missing times below min_per_week (per week)
++ 40 · missing times below min_per_week (per week)
 + 40 · Σ_g max(0, 2 − n_g)                             every exercise at least once every two weeks
 ```
 
