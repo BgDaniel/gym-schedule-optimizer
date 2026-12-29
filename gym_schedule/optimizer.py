@@ -29,6 +29,7 @@ capped by what the muscle's exercises can deliver at most per week):
       every exercise spread evenly over the month
     * W_SESSION * sets of one muscle group in one session above session_max_sets
     * W_AVG_EXERCISES * |exercises of week w - exercises_per_day * training days of w|   5.5 on average
+    * W_MIN_PER_WEEK * missing times below an exercise's min_per_week, per week
     * W_MISSING * missing times below once every two weeks per exercise group (no exercise is left out)
 """
 
@@ -48,6 +49,7 @@ W_EQUAL = 4.0          # per time an exercise group deviates from the mean count
 W_SPREAD = 2.0         # per time an exercise group deviates from its even share in one week of the block
 W_SESSION = 10.0       # per set of one muscle group in one session above session_max_sets
 W_AVG_EXERCISES = 20.0 # per exercise a week deviates from exercises_per_day x training days
+W_MIN_PER_WEEK = 15.0  # per missing time below min_per_week
 W_MISSING = 40.0       # per missing time below once every two weeks (every exercise appears regularly)
 
 
@@ -152,7 +154,7 @@ def _solve(exercises, settings: Settings, n_weeks: int, history: list[list[str]]
         done = sum(v for dd, v in window if dd is None)
         prob += pulp.lpSum(t[dd] for dd, _ in window if dd is not None) <= c - done, f"consec_{start}"
 
-    # exercise groups: one variant per day, at most max_per_week_per_group per week
+    # exercise groups: one variant per day, at most max_per_week_per_group per week, min_per_week (soft)
     groups: dict[str, list[Exercise]] = defaultdict(list)
     for e in main:
         groups[e.group].append(e)
@@ -160,9 +162,14 @@ def _solve(exercises, settings: Settings, n_weeks: int, history: list[list[str]]
     for g, members in groups.items():
         for d in days:
             prob += pulp.lpSum(x[e.id, d] for e in members) <= 1, f"grp_{g}_{d}"
+        wanted = min(max(e.min_per_week for e in members), settings.max_per_week_per_group)
         for w, wd in enumerate(weeks):
             total = pulp.lpSum(x[e.id, d] for e in members for d in wd)
             prob += total <= settings.max_per_week_per_group, f"grp_week_{g}_{w}"
+            if wanted:
+                under = pulp.LpVariable(f"under_{g}_{w}", lowBound=0)
+                prob += under >= wanted - total
+                terms.append(W_MIN_PER_WEEK * under)
         count[g] = pulp.lpSum(x[e.id, d] for e in members for d in days)
         missing = pulp.LpVariable(f"missing_{g}", lowBound=0)   # at least once every two weeks
         prob += missing >= max(1, n_weeks // 2) - count[g]

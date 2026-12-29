@@ -25,7 +25,8 @@
       "group": "warmup_jump_rope",
       "kind": "warmup",
       "enabled": true,
-      "notes": "Warm-up before every session, 5 min easy to moderate. Then 1–2 light sets of the first heavy exercise (about 50 % of the weight)."
+      "notes": "Warm-up before every session, 5 min easy to moderate. Then 1–2 light sets of the first heavy exercise (about 50 % of the weight).",
+      "min_per_week": 0
     },
     {
       "id": "warmup_forearm_plank",
@@ -52,7 +53,8 @@
       "group": "warmup_forearm_plank",
       "kind": "main",
       "enabled": true,
-      "notes": "3 rounds, each: forearm plank 60 s – side plank left 60 s – side plank right 60 s, about 15 s to switch; 60 s rest between rounds. Weighted vest 12 kg. The last 10 s of each hold should be hard; if 60 s is easy, add 1–2 kg instead of holding longer. If a side plank does not reach 60 s, finish it without the vest."
+      "notes": "3 rounds, each: forearm plank 60 s – side plank left 60 s – side plank right 60 s, about 15 s to switch; 60 s rest between rounds. Weighted vest 12 kg. The last 10 s of each hold should be hard; if 60 s is easy, add 1–2 kg instead of holding longer. If a side plank does not reach 60 s, finish it without the vest.",
+      "min_per_week": 0
     },
     {
       "id": "situps_one_sided_db",
@@ -78,7 +80,8 @@
       "group": "situps_one_sided_db",
       "kind": "main",
       "enabled": true,
-      "notes": ""
+      "notes": "",
+      "min_per_week": 0
     },
     {
       "id": "situps_central_db",
@@ -103,7 +106,8 @@
       "group": "situps_central_db",
       "kind": "main",
       "enabled": true,
-      "notes": ""
+      "notes": "",
+      "min_per_week": 0
     },
     {
       "id": "russian_twist",
@@ -129,7 +133,8 @@
       "group": "russian_twist",
       "kind": "main",
       "enabled": true,
-      "notes": ""
+      "notes": "",
+      "min_per_week": 0
     },
     {
       "id": "biceps_curls_db",
@@ -154,7 +159,8 @@
       "group": "biceps_curls_db",
       "kind": "main",
       "enabled": true,
-      "notes": "One arm at a time: all reps with one arm, then switch without rest. Elbow at the side, no swinging; lower slowly. Weight = plates only (22.5 kg; the dumbbell weighs 23.5 kg with the handle)."
+      "notes": "One arm at a time: all reps with one arm, then switch without rest. Elbow at the side, no swinging; lower slowly. Weight = plates only (22.5 kg; the dumbbell weighs 23.5 kg with the handle).",
+      "min_per_week": 0
     },
     {
       "id": "biceps_curls_barbell",
@@ -179,7 +185,8 @@
       "group": "biceps_curls_barbell",
       "kind": "main",
       "enabled": true,
-      "notes": ""
+      "notes": "",
+      "min_per_week": 0
     },
     {
       "id": "tricep_dips",
@@ -205,7 +212,8 @@
       "group": "tricep_dips",
       "kind": "main",
       "enabled": true,
-      "notes": "With the weighted vest (12 kg) so that the set ends at 6–12 reps (previously 25–50 reps without weight)."
+      "notes": "With the weighted vest (12 kg) so that the set ends at 6–12 reps (previously 25–50 reps without weight).",
+      "min_per_week": 0
     },
     {
       "id": "bench_dips",
@@ -231,7 +239,8 @@
       "group": "bench_dips",
       "kind": "main",
       "enabled": true,
-      "notes": ""
+      "notes": "",
+      "min_per_week": 0
     },
     {
       "id": "db_pullover",
@@ -258,7 +267,8 @@
       "group": "db_pullover",
       "kind": "main",
       "enabled": true,
-      "notes": "EMG: chest clearly more active than lats (Marchetti & Uchida 2011). Usually done with one heavy dumbbell."
+      "notes": "EMG: chest clearly more active than lats (Marchetti & Uchida 2011). Usually done with one heavy dumbbell.",
+      "min_per_week": 0
     },
     {
       "id": "reverse_hyper",
@@ -284,7 +294,8 @@
       "group": "reverse_hyper",
       "kind": "main",
       "enabled": true,
-      "notes": "EMG: glutes and hamstrings move, the lower back stabilises (Cuthbert et al. 2021)."
+      "notes": "EMG: glutes and hamstrings move, the lower back stabilises (Cuthbert et al. 2021).",
+      "min_per_week": 0
     },
     {
       "id": "nordic_curl",
@@ -307,7 +318,8 @@
       "group": "nordic_curl",
       "kind": "main",
       "enabled": true,
-      "notes": "Kneel, feet anchored. Lower the upper body as slowly as possible (3-5 s) with straight hips, catch yourself with the hands, push back up. Too hard: shorter range or a band around the chest. Builds the hamstrings, especially the biceps femoris (Bourne et al. 2017)."
+      "notes": "Kneel, feet anchored. Lower the upper body as slowly as possible (3-5 s) with straight hips, catch yourself with the hands, push back up. Too hard: shorter range or a band around the chest. Builds the hamstrings, especially the biceps femoris (Bourne et al. 2017).",
+      "min_per_week": 0
     },
     {
       "id": "lateral_raise_band",
@@ -332,7 +344,8 @@
       "group": "lateral_raise_band",
       "kind": "main",
       "enabled": true,
-      "notes": ""
+      "notes": "",
+      "min_per_week": 0
     },
     {
       "id": "glute_bridge",
@@ -357,7 +370,8 @@
       "group": "glute_bridge",
       "kind": "main",
       "enabled": true,
-      "notes": ""
+      "notes": "",
+      "min_per_week": 0
     },
     {
       "id": "inverted_pushups",
@@ -383,7 +397,8 @@
       "group": "inverted_pushups",
       "kind": "main",
       "enabled": true,
-      "notes": "With the weighted vest (12 kg). Wide grip: 10–20 reps, narrow grip: 10–15 reps. Above the top of the range: +2 kg next time, then +1 kg per week. Without a vest: 2 × 25."
+      "notes": "With the weighted vest (12 kg). Wide grip: 10–20 reps, narrow grip: 10–15 reps. Above the top of the range: +2 kg next time, then +1 kg per week. Without a vest: 2 × 25.",
+      "min_per_week": 0
     },
     {
       "id": "pullup_narrow_overhand",
@@ -410,7 +425,8 @@
       "group": "pullup_narrow_overhand",
       "kind": "main",
       "enabled": true,
-      "notes": ""
+      "notes": "",
+      "min_per_week": 0
     },
     {
       "id": "pullup_wide_overhand",
@@ -436,7 +452,8 @@
       "group": "pullup_wide_overhand",
       "kind": "main",
       "enabled": true,
-      "notes": ""
+      "notes": "",
+      "min_per_week": 0
     },
     {
       "id": "chinup_narrow_underhand",
@@ -463,7 +480,8 @@
       "group": "chinup_narrow_underhand",
       "kind": "main",
       "enabled": true,
-      "notes": "Underhand grip: biceps clearly more active than with overhand grip (Youdas et al. 2010)."
+      "notes": "Underhand grip: biceps clearly more active than with overhand grip (Youdas et al. 2010).",
+      "min_per_week": 0
     },
     {
       "id": "chinup_wide_underhand",
@@ -489,7 +507,8 @@
       "group": "chinup_wide_underhand",
       "kind": "main",
       "enabled": true,
-      "notes": ""
+      "notes": "",
+      "min_per_week": 0
     },
     {
       "id": "parallettes_pushups",
@@ -516,7 +535,8 @@
       "group": "parallettes_pushups",
       "kind": "main",
       "enabled": true,
-      "notes": "With the weighted vest (12 kg). Above 15 reps: +2 kg next time. Without a vest: 9 × 10."
+      "notes": "With the weighted vest (12 kg). Above 15 reps: +2 kg next time. Without a vest: 9 × 10.",
+      "min_per_week": 0
     },
     {
       "id": "bulgarian_split_squat",
@@ -543,7 +563,8 @@
       "group": "bulgarian_split_squat",
       "kind": "main",
       "enabled": true,
-      "notes": ""
+      "notes": "",
+      "min_per_week": 0
     },
     {
       "id": "goblet_squat",
@@ -569,7 +590,8 @@
       "group": "goblet_squat",
       "kind": "main",
       "enabled": true,
-      "notes": "Dumbbell held vertically at the chest, squat deep. Targets the quadriceps more than the landmine squat (Collins et al. 2021, PubMed 34341315). Use a heel elevation or a pause at the bottom when it gets too light."
+      "notes": "Dumbbell held vertically at the chest, squat deep. Targets the quadriceps more than the landmine squat (Collins et al. 2021, PubMed 34341315). Use a heel elevation or a pause at the bottom when it gets too light.",
+      "min_per_week": 0
     },
     {
       "id": "db_romanian_deadlift",
@@ -596,7 +618,8 @@
       "group": "db_romanian_deadlift",
       "kind": "main",
       "enabled": true,
-      "notes": "Knees slightly bent and fixed, push the hips back, bar close to the thighs, flat back. Lower slowly (3 s) until a clear stretch in the back of the thighs – about knee to mid-shin, only as far as the back stays flat; hold 1 s. Erector spinae as active as in 45° back extensions (JSSM 2021); hamstrings most active (deadlift EMG review, PubMed 32107499)."
+      "notes": "Knees slightly bent and fixed, push the hips back, bar close to the thighs, flat back. Lower slowly (3 s) until a clear stretch in the back of the thighs – about knee to mid-shin, only as far as the back stays flat; hold 1 s. Erector spinae as active as in 45° back extensions (JSSM 2021); hamstrings most active (deadlift EMG review, PubMed 32107499).",
+      "min_per_week": 0
     },
     {
       "id": "db_step_up",
@@ -623,7 +646,8 @@
       "group": "db_step_up",
       "kind": "main",
       "enabled": true,
-      "notes": "Push up through the front leg only, the back foot does not help. EMG of step-up variations: Simenz et al. 2012 (JSCR)."
+      "notes": "Push up through the front leg only, the back foot does not help. EMG of step-up variations: Simenz et al. 2012 (JSCR).",
+      "min_per_week": 0
     },
     {
       "id": "ab_wheel_rollout",
@@ -651,7 +675,8 @@
       "group": "ab_wheel_rollout",
       "kind": "main",
       "enabled": true,
-      "notes": "Slow: 3–4 s rolling out, hold 1 s at the front, then pull back. Roll out as far as possible without the lower back sagging. Weighted vest (10 kg); above 15 reps +1–2 kg. Later: knees raised or standing rollout."
+      "notes": "Slow: 3–4 s rolling out, hold 1 s at the front, then pull back. Roll out as far as possible without the lower back sagging. Weighted vest (10 kg); above 15 reps +1–2 kg. Later: knees raised or standing rollout.",
+      "min_per_week": 0
     },
     {
       "id": "db_chest_fly",
@@ -676,7 +701,8 @@
       "group": "db_chest_fly",
       "kind": "main",
       "enabled": true,
-      "notes": "Lying on the floor, elbows slightly bent at a constant angle. Lower slowly (2–3 s) until the upper arms touch the floor lightly – do not rest them; stop just before the dumbbells meet at the top. 15 clean reps in all sets: +1–2.5 kg per dumbbell."
+      "notes": "Lying on the floor, elbows slightly bent at a constant angle. Lower slowly (2–3 s) until the upper arms touch the floor lightly – do not rest them; stop just before the dumbbells meet at the top. 15 clean reps in all sets: +1–2.5 kg per dumbbell.",
+      "min_per_week": 1
     },
     {
       "id": "db_chest_press",
@@ -702,7 +728,8 @@
       "group": "db_chest_press",
       "kind": "main",
       "enabled": true,
-      "notes": ""
+      "notes": "",
+      "min_per_week": 0
     },
     {
       "id": "renegade_row",
@@ -728,7 +755,8 @@
       "group": "renegade_row",
       "kind": "main",
       "enabled": true,
-      "notes": "One hand and knee on the bed, back flat; pull the dumbbell to the hip, elbow close to the body. Both sides per set."
+      "notes": "One hand and knee on the bed, back flat; pull the dumbbell to the hip, elbow close to the body. Both sides per set.",
+      "min_per_week": 0
     }
   ]
 }
