@@ -147,7 +147,7 @@ def _solve(exercises, settings: Settings, n_weeks: int, history: list[list[str]]
         terms.append(W_AVG_EXERCISES * dev)
     seq = [(None, 1 if day else 0) for day in history] + [(d, None) for d in days]
     c = settings.max_consecutive_days
-    for start in range(len(seq) - c):
+    for start in range(len(seq) - c if c < 7 else 0):    # 7 = no limit (training every day)
         window = seq[start:start + c + 1]
         if all(dd is None for dd, _ in window):
             continue

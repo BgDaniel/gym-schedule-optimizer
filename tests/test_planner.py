@@ -77,7 +77,7 @@ def test_recovery_and_rest_days(planner, days):
     run = 0
     for day in days:
         run = run + 1 if day.is_training else 0
-        assert run <= s.max_consecutive_days
+        assert s.max_consecutive_days >= 7 or run <= s.max_consecutive_days    # 7 = no limit
 
 
 def test_one_variant_per_day_and_weekly_limit(planner, days):
@@ -158,7 +158,6 @@ def test_past_days_kept_when_rest_days_change(tmp_path):
     trained = next(k for k, d in enumerate(before.days[:3]) if d.is_training)
     s = load_settings()
     s.available_weekdays = [d for d in range(7) if d != trained]          # a past training day becomes a rest day
-    s.max_consecutive_days = 6
     path = tmp_path / "settings.json"
     path.write_text(json.dumps(s.to_dict()), encoding="utf-8")
     after = Planner(settings_path=path, plans_dir=tmp_path, today=date(2026, 12, 10)).week(ws)

@@ -44,8 +44,8 @@ primary muscle on day d), plus continuous auxiliary variables ≥ 0.
 
 Constraints (hard)
 
-1. Coupling: x_{e,d} ≤ t_d ≤ Σ_e x_{e,d}; t_d = 0 on unavailable weekdays (rest day Thursday)
-2. Training days per calendar week: D_min ≤ Σ_{d∈w} t_d ≤ D_max; at most C days in a row (incl. history)
+1. Coupling: x_{e,d} ≤ t_d ≤ Σ_e x_{e,d}; t_d = 0 on unavailable weekdays (currently none: training every day)
+2. Training days per calendar week: D_min ≤ Σ_{d∈w} t_d ≤ D_max; at most C days in a row (incl. history; C = 7 means no limit)
 3. Variants: Σ_{e∈g} x_{e,d} ≤ 1 per day; Σ_{e∈g, d∈w} x_{e,d} ≤ F per week (F = 2)
 4. Recovery: x_{e,d} ≤ y_{m,d} for m ∈ P(e); y_{m,d} + y_{m,d'} ≤ 1 for 0 < d' − d < k_m, also against
    the week before the block

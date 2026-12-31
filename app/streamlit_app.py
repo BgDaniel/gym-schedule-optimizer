@@ -1190,7 +1190,8 @@ def settings_page() -> None:
         with c2:
             st.markdown("**Training and rest days**")
             st.caption("The number of training days is part of the training plans.")
-            cons = st.number_input("Max. training days in a row", 1, 7, s.max_consecutive_days)
+            cons = st.number_input("Max. training days in a row", 1, 7, s.max_consecutive_days,
+                                   help="7 = no limit")
             avail = st.multiselect("Available weekdays", list(range(7)), s.available_weekdays,
                                    format_func=lambda i: WEEKDAYS[i])
         with c3:
