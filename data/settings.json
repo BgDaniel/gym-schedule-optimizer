@@ -19,7 +19,7 @@
   "session_max_sets": 11.0,
   "secondary_weight": 0.5,
   "coverage_weeks": 2,
-  "max_per_week_per_group": 2,
+  "max_per_week_per_group": 3,
   "recovery_hours": {
     "chest": 48,
     "shoulders": 48,
