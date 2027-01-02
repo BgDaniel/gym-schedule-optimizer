@@ -645,8 +645,36 @@
       "rest_s": 150,
       "group": "db_step_up",
       "kind": "main",
-      "enabled": true,
+      "enabled": false,
       "notes": "Push up through the front leg only, the back foot does not help. EMG of step-up variations: Simenz et al. 2012 (JSCR).",
+      "min_per_week": 0
+    },
+    {
+      "id": "single_leg_box_squat",
+      "name": "Single-leg squat to a chair (box pistol)",
+      "primary": [
+        "quads",
+        "glutes"
+      ],
+      "secondary": [
+        "hamstrings",
+        "core"
+      ],
+      "sets": 3,
+      "reps_min": 6,
+      "reps_max": 12,
+      "rir": "1-2",
+      "each_side": true,
+      "hold_s": null,
+      "weight_kg": null,
+      "weight_count": 1,
+      "equipment": "Chair or bench (knee height); later a dumbbell held in front of the chest",
+      "set_duration_s": 80,
+      "rest_s": 150,
+      "group": "single_leg_box_squat",
+      "kind": "main",
+      "enabled": true,
+      "notes": "Stand on one leg in front of the chair, the other leg held forward in the air. Sit down slowly (2-3 s), touch the seat without relaxing, stand up on the same leg. The free foot never touches the floor, so it cannot push. Start without weight; a light dumbbell in front of the chest works as a counterweight; lower chair = harder. Replaces the step-ups.",
       "min_per_week": 0
     },
     {
