@@ -188,3 +188,19 @@ def test_rolling_block(tmp_path):
     assert q.week(ws) == first                                           # past week stays
     rolled = q.week(ws + timedelta(days=7))
     assert rolled.block_start == (ws + timedelta(days=7)).isoformat()   # the block moved on
+
+
+def test_past_days_kept_when_exercise_deactivated(tmp_path):
+    import json
+    p = Planner(plans_dir=tmp_path, today=date(2026, 12, 10))           # Thursday
+    ws = date(2026, 12, 7)
+    before = p.week(ws)
+    done = next(x for d in before.days[:3] for x in d.exercises)
+    raw = [e.to_dict() for e in load_exercises()]
+    for e in raw:
+        if e["id"] == done:
+            e["enabled"] = False
+    path = tmp_path / "exercises.json"
+    path.write_text(json.dumps(raw), encoding="utf-8")
+    after = Planner(exercises_path=path, plans_dir=tmp_path, today=date(2026, 12, 10)).week(ws)
+    assert after.days[:3] == before.days[:3]

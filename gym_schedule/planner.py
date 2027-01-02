@@ -218,6 +218,7 @@ class Planner:
                           history=[[i for i in d.exercises if i in self.by_id] for d in history], fixed=known)
 
         warmups = [e.id for e in self.exercises if e.kind == "warmup" and e.enabled]
+        active = {e.id for e in self.exercises if e.kind == "main" and e.enabled}
         last_warmup = next((d.warmup for d in reversed(history) if d.warmup), None)
         w_idx = (warmups.index(last_warmup) + 1) if last_warmup in warmups else 0
         tr = self.settings.transition_s
@@ -226,7 +227,8 @@ class Planner:
         for k, ids in enumerate(sol.days):
             d = start + timedelta(days=k)
             old = fixed.get(k)
-            if old is not None and sorted(known[k]) == sorted(ids):           # kept day: unchanged
+            if old is not None and sorted(i for i in known[k] if i in active) == sorted(ids):   # kept day: unchanged
+                # (inactive exercises of a past day are not planned by the solver but stay in the day)
                 days.append(old)
                 if old.warmup in warmups:
                     w_idx = warmups.index(old.warmup) + 1
